@@ -61,7 +61,7 @@
       },
       "s": {
         "$k": {
-          ".write": "auth != null && $k.matches(/^[a-z0-9]{1,10}$/)",
+          ".write": "auth != null && $k.length <= 10 && $k.matches(/^[a-z0-9]+$/)",
           ".validate": "newData.isString() && newData.val().length <= 40"
         }
       }
