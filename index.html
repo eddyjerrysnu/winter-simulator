@@ -640,6 +640,8 @@ function beasts(dt){for(const c of zoo){c.t-=dt;c.pet=Math.max(0,c.pet-dt);const
   const k=v?Math.sin(c.w*(c.st===2?3:4.4)):0;c.legs.forEach((l,i)=>l.rotation.x+=(k*(i===0||i===3?.5:-.5)*(c.st===2?1.4:1)-l.rotation.x)*(1-Math.exp(-dt*14)));
   const hd=c.pet?.25+Math.sin(clock*7)*.16:deer&&c.st===0&&Math.sin(clock*.5+c.r*9+c.tx)>.25?1.25:Math.sin(clock*1.3+c.tx)*.06;c.head.rotation.x+=(hd-c.head.rotation.x)*(1-Math.exp(-dt*4));c.head.rotation.z=c.pet?Math.sin(clock*5)*.12:0}}
 function lively(dt){beasts(dt);ramenTick(dt);magical(dt);
+ for(const k of stacks)for(const b of k.balls)if(b.rock&&!b.m.children.length){const c=new T.Mesh(blobG[1],rockM);c.position.set(.28,.78,.34);c.scale.set(.34,.26,.3);b.m.add(c)}
+ for(const o of stones)o.m.position.y=(onIce(o.x,o.z)?-.02:gh(o.x,o.z))+.035;
  for(const o of gifts){o.t+=dt;if(o.open&&o.t>30)o.open=0;o.v=mix(o.v,o.open,1-Math.exp(-dt*9));o.lid.rotation.x=-1.95*o.v;o.it.visible=o.v>.03;o.it.position.y=o.h*(.12+.78*o.v)+Math.sin(clock*2)*.015*o.v;o.it.rotation.y=clock*.8*o.v}
  for(const o of targets){o.t+=dt;if(o.down&&o.t>3.5)o.down=0;o.tp.rotation.x+=((o.down?-1.45:0)-o.tp.rotation.x)*(1-Math.exp(-dt*(o.down?13:4)))}
  mt.t-=dt;if(mt.t<-.9){mt.t=R(4,11);const a=(P.sit&&P.sit.scope?yaw:R(6.28))+R(-.35,.35);mt.p.set(-Math.sin(a)*140,R(48,85),-Math.cos(a)*140);mt.v.set(R(-60,60),R(-34,-16),R(-20,20))}
@@ -715,6 +717,7 @@ const SFX=(()=>{let a,out,nb,wind,on=true;
   whoosh(v){nz(0,.24,'bandpass',500,1700,.22+.25*v,.9)},
   thump(v,far){const g=clamp(1.15-far*.03,.35,1);tone(0,.16,150-v*45,48,(.35+.45*v)*g);nz(0,.09,'lowpass',3200,500,(.5+.3*v)*g);for(let i=0;i<4;i++)nz(.05+i*.035,.07,'bandpass',R(1200,2600),900,.12*g,1.5)},
   pour(){nz(0,1.3,'bandpass',900,1900,.18,2);nz(.1,1,'lowpass',700,500,.12)},bub(v){tone(0,.07,R(180,300),R(380,620),.05*v)},slurp(){nz(0,.55,'bandpass',700,3000,.2,3.5);nz(.62,.35,'bandpass',900,3300,.17,4);tone(.2,.3,260,420,.02)},
+  clack(v=1){tone(0,.05,1500,700,.2*v,'triangle');tone(.012,.08,620,380,.16*v,'triangle');nz(0,.03,'highpass',3000,2200,.25*v)},
   step(v){nz(0,.06,'bandpass',R(1100,1700),800,.2*v,1.8);nz(.05,.07,'bandpass',R(1500,2300),1000,.16*v,2.2)},heave(){nz(0,.4,'bandpass',260,620,.3,.8);nz(.05,.12,'bandpass',900,600,.15,2)},hiss(){nz(0,1.1,'highpass',5200,2400,.32,.6)},sip(){nz(0,.35,'bandpass',900,2600,.16,3);nz(.42,.3,'bandpass',900,2400,.12,3)},
   wood(){tone(0,.09,260,170,.22,'triangle')},metal(){tone(0,.7,1240,1230,.1);tone(0,.4,2110,2090,.05)},tick(){tone(0,.05,900,700,.12,'square');tone(0,.25,1900,1850,.05)},
   bell(r){const f=640-r*500;[[1,.26,2.6],[2.01,.13,1.8],[2.76,.1,1.2],[5.4,.04,.6]].forEach(q=>tone(0,q[2],f*q[0],f*q[0]*.998,q[1]))},
@@ -745,7 +748,7 @@ function lay(s,quiet){let y=0;const tb=s.balls[s.balls.length-1];s.balls.forEach
 let pop=null,popT=0;
 function hitStack(s,b){const top=s.balls[s.balls.length-1];if(!top)return;const p=b.r*b.sp;s.hp+=p;
  if(s.hat&&p>1&&b.at.y>s.g.position.y+top.m.position.y-top.r*.6){const h=s.hat;scene.attach(h);s.hat=null;props.push({m:h,r:.2,v:V(b.v.x*.22+R(-.6,.6),R(3,4.2),b.v.z*.22),w:V(R(-6,6),R(-5,5),R(-6,6)),st:1,t:0,tmp:1});return}
- if(s.hp>Math.min(7,top.r*14)&&!s.hat){const w=V();top.m.getWorldPosition(w);burst(w,V(0,1,0),top.r*.8,5,b.v);SFX.dump(.7);solids.splice(solids.indexOf(top.m),1);s.g.remove(top.m);s.balls.pop();if(s.balls.length){lay(s,true);if(s.hat){s.deco.remove(s.hat);s.hat=null}}else rmStack(s);save()}}
+ if(s.hp>Math.min(7,top.r*14)&&!s.hat){const w=V();top.m.getWorldPosition(w);burst(w,V(0,1,0),top.r*.8,5,b.v);if(top.rock)flyStone(w,V(R(-1,1),2.4,R(-1,1)));SFX.dump(.7);solids.splice(solids.indexOf(top.m),1);s.g.remove(top.m);s.balls.pop();if(s.balls.length){lay(s,true);if(s.hat){s.deco.remove(s.hat);s.hat=null}}else rmStack(s);save()}}
 function rmStack(s){drop(s.e);const i=stacks.indexOf(s);if(i>=0)stacks.splice(i,1)}
 function firstMan(){const s=mkStack(-4.4,-1.6);s.c=0;[.58,.42,.3].forEach(r=>put(s,r));[[1.1,9.4,.13],[1.45,9.6,.11],[1.2,9.8,.12],[1.6,9.25,.1],[1.35,9.1,.12]].forEach(q=>put(mkStack(q[0]+.3,q[1]+2.6),q[2]));pop=null}
 
@@ -776,16 +779,37 @@ const word=r=>r<.075?'귤':r<.11?'사과':r<.16?'멜론':'수박';
 
 /* ---------- 날아가는 눈덩이와 충돌 ---------- */
 const flying=[],ray=new T.Raycaster();let shake=0,stop=0,kickX=0;
+/* ---------- 작은 돌 ---------- */
+const stones=[],rockM=new T.MeshLambertMaterial({color:'#8d94a6',flatShading:true}),rockScale=V(.082,.06,.07);
+function stoneMesh(){const m=mesh(blobG[R(4)|0],rockM);m.scale.copy(rockScale).multiplyScalar(R(.88,1.15));m.rotation.set(R(-.3,.3),R(6.28),R(-.3,.3));return m}
+function addStone(x,z,m){m=m||stoneMesh();if(m.parent!==scene)scene.add(m);const o={m,x,z};m.position.set(x,(onIce(x,z)?-.02:gh(x,z))+.035,z);stones.push(o);return o}
+function takeStone(o){const i=stones.indexOf(o);if(i>=0)stones.splice(i,1);scene.remove(o.m)}
+function scatterStones(){for(const o of[...stones])takeStone(o);let d=91;const q=()=>(d=d*16807%2147483647)/2147483647;let n=0;for(let t=0;t<500&&n<20;t++){const a=q()*6.2832,w=Math.sqrt(.03+q()*.9)*(VR-2),x=VX+Math.cos(a)*w,z=VZ+Math.sin(a)*w;if(onIceFar(x,z)||cols.some(c=>Math.hypot(x-c.x,z-c.z)<(c.r||3.4)+.6)||stones.some(o=>Math.hypot(x-o.x,z-o.z)<4.2))continue;addStone(x,z);n++}addStone(-1.5,12.6)}
+const handRock=stoneMesh();rig.add(handRock);handRock.scale.copy(rockScale).multiplyScalar(1.15);handRock.castShadow=false;handRock.visible=false;
+let rocked=0;
+function holdStone(o){takeStone(o);held.r=.075;held.st=true;held.rock=false;held.pack=1;held.sq=held.clap=1;hb.visible=false;handRock.visible=true;SFX.clack(.6);save();if(!rocked++)hint(phone?'돌을 주웠어요. 던지거나, 눈덩이를 보고 가운데 버튼을 눌러 안에 넣어 보세요':'돌을 주웠어요. 던지거나, 눈덩이를 보고 F를 눌러 안에 넣어 보세요',6)}
+function dropHeld(){held.r=0;held.st=held.rock=false;hb.visible=handRock.visible=false}
+function putStone(){const p=ahead(.08);dropHeld();addStone(p.x,p.z);SFX.clack(.5);SFX.crunch(.3);save()}
+function insertRock(s){const b=s.balls[s.balls.length-1];dropHeld();b.rock=true;s.e.vx+=.25;SFX.pat(.8);SFX.clack(.35);const p=b.m.getWorldPosition(V());for(let i=0;i<8;i++)chunk(p.x+R(-.05,.05),p.y+b.r*.8,p.z+R(-.05,.05),R(-.6,.6),R(.4,1.2),R(-.6,.6),R(.008,.02));hint('눈덩이 안에 돌을 넣었어요. 조금 덜 날아가지만 훨씬 세게 부딪혀요',4);tip('rock',2,'진짜 눈싸움에서는 돌 넣기 금지예요. 여기서만 해 보세요');save()}
+function nearStone(){let best=null,bd=.84;const f=fwd(),d=cam.getWorldDirection(V());for(const o of stones){const dx=o.x-P.x,dz=o.z-P.z,l=Math.hypot(dx,dz);if(l>2.7)continue;const q=l<.45?.9:(dx*f.x+dz*f.z)/l-l*.012,a=o.m.position.clone().sub(cam.position).angleTo(d);const v=a<.13?2-a:q;if(v>bd){bd=v;best=o}}return best&&{o:best,aimed:bd>1.5}}
+/* 던진 돌: 튕기고 구르다 멈춘다 */
+function flyStone(p,v){const m=stoneMesh();m.position.copy(p);scene.add(m);flying.push({m,r:.06,pack:1,v:v.clone(),t:0,tr:0,stone:true,n:0,big:false})}
+function rockHit(b,p,n,e){const sp=b.v.length(),d=p.distanceTo(cam.position);b.sp=sp;b.at=p;b.n++;const loud=clamp(sp/12)*clamp(1.2-d*.035,.2,1);
+ if(e){SFX.clack(.35+loud);if(e.sway){const k=.06*sp*.06*e.sway/(e.kind==='tree'?e.s:1);e.vz-=b.v.x/(sp||1)*k*9;e.vx+=b.v.z/(sp||1)*k*9}if(e.kind==='wood'||e.kind==='roof')SFX.wood();if(e.kind==='metal'||e.kind==='rock')SFX.metal();if(e.hit&&sp>2.5)e.hit({r:.12,sp,at:p,v:b.v})}
+ else{SFX.crunch(.25+loud*.4);dig(p.x,p.z,.3,.05,.4);for(let i=0;i<5;i++)chunk(p.x,p.y+.03,p.z,R(-.7,.7),R(.4,1.5),R(-.7,.7),R(.008,.022))}
+ if(sp>4)scare(p,1.8);const k=b.v.dot(n);b.v.addScaledVector(n,-1.42*k).multiplyScalar(e?.5:.46);b.m.position.copy(p).addScaledVector(n,.07);b.live=b.n<9&&(sp>1.7||!!e)&&b.t<8}
+
 function throwBall(s){
+ if(held.st){const st=V();handRock.getWorldPosition(st);pick(W/2,H/2);const v=ray.ray.direction.clone().multiplyScalar(mix(6,14.5,s));v.y+=mix(1.3,2.1,s);v.x+=P.vx*.4;v.z+=P.vz*.4;flyStone(st,v);dropHeld();SFX.whoosh(s*.7);held.swing=1;tip('stone',3,'돌은 눈덩이만큼 멀리 가지는 않지만, 단단해서 튕기고 다시 주울 수 있어요');return}
  if(!held.r)return;const st=V();hb.getWorldPosition(st);const seen=pick(W/2,H/2),dir=ray.ray.direction.clone(),gp=onGround(W/2,H/2,40),D=clamp(Math.min(seen?seen.distance:40,gp?gp.distanceTo(cam.position):40),2,mix(6,19,s));
  /* 작을수록 멀리, 클수록 묵직하게: 끊기는 지점 없이 이어진다 */
- const big=held.r>.27,h0=clamp((held.r-.1)/.4),w=h0*h0*(3-2*h0),top=(4.9+20.1*Math.exp(-4.05*(held.r-.05)))*(.9+.13*held.pack),sp=mix(top*mix(.38,.55,w),top,s);
+ const big=held.r>.27,h0=clamp((held.r-.1)/.4),w=h0*h0*(3-2*h0),top=(4.9+20.1*Math.exp(-4.05*(held.r-.05)))*(.9+.13*held.pack)*(held.rock?.86:1),sp=mix(top*mix(.38,.55,w),top,s);
  const aim=dir.multiplyScalar(Math.min(D,mix(mix(6,19,s),5,w))).add(cam.position),far=aim.distanceTo(st),v=aim.sub(st).normalize().multiplyScalar(sp);v.y=mix(v.y+.5*9.8*far/sp,clamp(v.y,-1.5,1.5)+mix(1.4,2.9,s),w);
  tip('animal',6,'사슴과 토끼에게도 눈덩이를 던질 수 있어요. 맞으면 깜짝 놀라 달아나요');tip('ramen',12,'이글루 안에서는 라면도 끓여 먹을 수 있어요');tip('things',9,'선물 상자, 고드름, 가로등도 눈덩이로 맞혀 보세요. 저마다 반응이 달라요');tip('fire',15,'모닥불에 눈덩이를 던지면 불이 꺼져요. 다시 피울 수도 있어요');
  tip('size',3,'눈덩이는 작을수록 멀리, 클수록 가까이 묵직하게 떨어져요');if(s<.45)tip('power',4,(phone?'빨간 버튼을':'왼쪽 버튼을')+' 오래 누를수록 더 세게 던져요');
  v.x+=P.vx*.4;v.z+=P.vz*.4;
  const m=mesh(lumpy(sph(16),mix(.1,.02,held.pack),2),M.snow);m.scale.setScalar(held.r);m.position.copy(st);scene.add(m);
- flying.push({m,r:held.r,pack:held.pack,v,t:0,tr:0,big});if(big)SFX.heave();else SFX.whoosh(s);held.r=0;held.pack=0;hb.visible=false;held.swing=1;kickX=calm?0:.012*s;gave++;
+ flying.push({m,r:held.r,pack:held.pack,v,t:0,tr:0,big,rock:held.rock});held.rock=false;if(big)SFX.heave();else SFX.whoosh(s);held.r=0;held.pack=0;hb.visible=false;held.swing=1;kickX=calm?0:.012*s;gave++;
  if(gave===1)hint('좋아요! 눈덩이를 여러 개 만들어 모아 두고 던져도 재밌어요',6);else if(gave===3)hint('종, 창문, 고드름, 모닥불에도 던져 보세요',5)}
 let gave=0;
 function burst(p,n,r,pack,v){const k=calm?.5:1,c=(12+r*130)*k|0;
@@ -794,8 +818,8 @@ function burst(p,n,r,pack,v){const k=calm?.5:1,c=(12+r*130)*k|0;
 function shatter(b,p,n){tip('shards',2,'큰 눈덩이가 부서지면 작은 눈덩이가 남아요. 주워서 또 던져 보세요');SFX.dump(.9);SFX.crunch(1);const y=gh(p.x,p.z);for(let i=0;i<22;i++){const a=R(6.28),v=R(.6,2.6);chunk(p.x+Math.cos(a)*b.r*.5,p.y+R(0,b.r*.6),p.z+Math.sin(a)*b.r*.5,Math.cos(a)*v+b.v.x*.22,R(.6,2.4),Math.sin(a)*v+b.v.z*.22,R(.1,.27)*b.r)}
  for(let i=0;i<14;i++){const a=R(6.28);puff(p.x+Math.cos(a)*b.r,y+R(.05,.4),p.z+Math.sin(a)*b.r,Math.cos(a)*R(.8,2.2),R(.1,.7),Math.sin(a)*R(.8,2.2),R(.7,1.5)*b.r+.3,R(.7,1.4),.5)}
  if(!onIce(p.x,p.z))dig(p.x,p.z,b.r*1.7,.13,.7);const w=Math.hypot(b.v.x,b.v.z)||1,k=b.r>.45?3:2;if(stacks.reduce((a,s)=>a+s.balls.length,0)<52)for(let i=0;i<k;i++){const a=Math.atan2(b.v.x,b.v.z)+(i-(k-1)/2)*.95+R(-.2,.2),q={x:p.x+n.x*b.r+Math.sin(a)*b.r*R(1,1.7),z:p.z+n.z*b.r+Math.cos(a)*b.r*R(1,1.7)};resolve(q,.2,0,false);put(mkStack(q.x,q.z),b.r*R(.26,.4))}save()}
-function impact(b,p,n,e){if(e&&e.kind==='fur')tipSeen.animal=1;if(e&&e.kind==='fire')tipSeen.fire=1;if(e===bellE)tip('bell',2,'종은 큰 눈덩이로 맞힐수록 낮은 소리가 나요');if(wins.includes(e))tip('win',2,'창문을 맞힐 때마다 불이 켜지거나 꺼져요');if(b.big)shatter(b,p,n);
- const sp=b.v.length(),d=p.distanceTo(cam.position),pow=clamp(b.r*sp/3.4);b.sp=sp;b.at=p;
+function impact(b,p,n,e){if(b.stone){rockHit(b,p,n,e);return}if(b.rock){const v=b.v.clone(),k=v.dot(n);v.addScaledVector(n,-1.3*k).multiplyScalar(.3);v.y+=1.2;flyStone(p.clone().addScaledVector(n,.09),v);SFX.clack(.9)}if(e&&e.kind==='fur')tipSeen.animal=1;if(e&&e.kind==='fire')tipSeen.fire=1;if(e===bellE)tip('bell',2,'종은 큰 눈덩이로 맞힐수록 낮은 소리가 나요');if(wins.includes(e))tip('win',2,'창문을 맞힐 때마다 불이 켜지거나 꺼져요');if(b.big)shatter(b,p,n);
+ const sp=b.v.length(),d=p.distanceTo(cam.position),pow=clamp(b.r*sp/3.4);b.sp=sp*(b.rock?1.7:1);b.at=p;
  burst(p,n,b.r,b.pack,b.v);SFX.thump(pow,d);scare(p,2.2);
  if(!calm){shake=Math.max(shake,pow*clamp(1.3-d*.05,.25,1)*.016);if(pow>.45)stop=.03+pow*.02}
  if(navigator.vibrate&&pow>.3)try{navigator.vibrate(8+pow*14)}catch(_){}
@@ -812,6 +836,7 @@ function fly(dt){for(let i=flying.length;i--;){const b=flying[i],a=b.m.position.
   if(!gone){const d0=Math.hypot(a.x-VX,a.z-VZ),d1=Math.hypot(q.x-VX,q.z-VZ);if(d0<VR&&d1>=VR){const w=a.clone().lerp(q,(VR-d0)/(d1-d0||1)),y=w.y-gh(w.x,w.z);if(y>.34&&y<1.12&&(y<.56||y>.88)){impact(b,w,V(VX-w.x,0,VZ-w.z).normalize(),rail_);gone=true}}}
   if(!gone&&q.y<gh(q.x,q.z)+b.r*(b.big?.75:.3)){q.y=gh(q.x,q.z);impact(b,q,V(0,1,0),null);gone=true}
   if(!gone&&(b.t>6||q.y<-3))gone=true;
+  if(b.stone){for(const c of zoo)if(c.st!==2&&Math.hypot(c.x-q.x,c.z-q.z)<3.2&&b.v.length()>3)c.run(q.x,q.z);if(gone&&b.live){b.live=false;continue}if(gone){flying.splice(i,1);const o={x:b.m.position.x,z:b.m.position.z};resolve(o,.08,0,false);addStone(o.x,o.z,b.m);save();continue}b.m.position.copy(q);continue}
   if(gone){scene.remove(b.m);b.m.geometry.dispose();flying.splice(i,1);continue}
   b.m.position.copy(q);b.tr+=dt;if(b.tr>.03){b.tr=0;puff(q.x,q.y,q.z,R(-.2,.2),R(-.2,.2),R(-.2,.2),b.r*2,.4,.28*(1.3-b.pack*.6))}}}
 const null_={root:null,kind:'can',sway:0},rail_={root:null,kind:'wood',sway:0};
@@ -840,11 +865,11 @@ function aimBall(){let best=null,bd=9;const d=V();cam.getWorldDirection(d);for(c
 function nearBall(){let best=null,bd=.86;const f=fwd();for(const s of stacks){const dx=s.g.position.x-P.x,dz=s.g.position.z-P.z,d=Math.hypot(dx,dz);if(d>3.1||s.balls.length!==1||topR(s)>CARRY)continue;const q=(dx*f.x+dz*f.z)/(d||1)-d*.01;if(q>bd){bd=q;best=s}}return best}
 const fits=(s,r)=>s.balls.length<3&&topR(s)>r*.75;
 function takeTop(s){const b=s.balls.pop();solids.splice(solids.indexOf(b.m),1);scene.attach(b.m);if(s.balls.length)lay(s,true);else rmStack(s);return b}
-function hold(b){scene.remove(b.m);held.r=b.r;held.pack=.75;held.sq=held.clap=1;shape();hb.visible=true;SFX.pat(.6);save();if(!took++)hint(phone?'눈덩이를 들었어요. 빨간 버튼을 꾹 눌렀다 놓으면 던져요':'눈덩이를 들었어요. 왼쪽 꾹 눌렀다 놓으면 던지고, F를 누르면 내려놓아요',7)}
+function hold(b){scene.remove(b.m);held.r=b.r;held.st=false;held.rock=!!b.rock;held.pack=.75;held.sq=held.clap=1;shape();hb.visible=true;SFX.pat(.6);save();if(!took++)hint(phone?'눈덩이를 들었어요. 빨간 버튼을 꾹 눌렀다 놓으면 던져요':'눈덩이를 들었어요. 왼쪽 꾹 눌렀다 놓으면 던지고, F를 누르면 내려놓아요',7)}
 let took=0;
 const tooBig=()=>hint('너무 커서 들거나 던질 수 없어요. '+(phone?'빨간 버튼을':'왼쪽 버튼을')+' 누른 채 굴려서 옮겨 주세요',3.5);
 function lift(){const b=g.b;if(b.r<=CARRY)tipSeen.lift=1;if(b.r>CARRY){tooBig();return}g=null;hold(b)}
-function putDown(s){const p=ahead(held.r),m=mesh(ballG[R(3)|0],M.snow,p.x,0,p.z,scene),b={m,r:held.r};m.scale.setScalar(b.r);held.r=0;hb.visible=false;settle({b,on:s})}
+function putDown(s){const p=ahead(held.r),m=mesh(ballG[R(3)|0],M.snow,p.x,0,p.z,scene),b={m,r:held.r,rock:held.rock};m.scale.setScalar(b.r);held.r=0;held.rock=false;hb.visible=false;settle({b,on:s})}
 function down(){if(!playing||g)return;if(P.sit&&P.sit.scope){if(now.stars>.6)atAAA()?openClub():aimNext();return}SFX.init();cocoa=0;if(ramen.eat>0)return;
  if(tool==='snow'){if(held.r){g={mode:'charge',t:0};return}
   const s=aimBall();if(s){g={mode:'roll',b:takeTop(s),acc:0};SFX.crunch(.6);return}
@@ -856,9 +881,9 @@ let made=0;
 function release(){if(!g)return;const q=g;g=null;if(q.mode==='charge')throwBall(clamp(q.t/.75));else if(q.mode==='roll'){settle(q);made++;if(q.b.r<=CARRY)tip('lift',4,phone?'굴리는 중에 가운데 버튼을 누르면 바로 들 수 있어요':'굴리는 중에 F를 누르면 내려놓지 않고 바로 들 수 있어요')}}
 function alt(){if(!playing||g||tool!=='wall')return;SFX.init();const h=pick(W/2,H/2);if(h&&h.distance<7)for(const b of[...bricks.values()])if(b.e===h.object.userData.e){crumble(b);break}}
 function ahead(rad){const f=fwd(),gp=onGround(W/2,H/2,9),d=clamp(gp?Math.hypot(gp.x-P.x,gp.z-P.z):2.2,.95+rad,3.8),p={x:P.x+f.x*d,z:P.z+f.z*d};resolve(p,rad*.8,0,false);return p}
-function settle(q){const b=q.b;if(q.on&&stacks.includes(q.on)){const s=q.on;scene.remove(b.m);s.face=Math.atan2(P.x-s.g.position.x,P.z-s.g.position.z);put(s,b.r,b.m);b.m.rotation.set(0,R(6),0);SFX.crunch(1);SFX.done();if(s.balls.length===2)hint('눈사람 완성! 하나 더 올려도 돼요',4)}
+function settle(q){const b=q.b;if(q.on&&stacks.includes(q.on)){const s=q.on;scene.remove(b.m);s.face=Math.atan2(P.x-s.g.position.x,P.z-s.g.position.z);put(s,b.r,b.m).rock=b.rock;b.m.rotation.set(0,R(6),0);SFX.crunch(1);SFX.done();if(s.balls.length===2)hint('눈사람 완성! 하나 더 올려도 돼요',4)}
  else{const p=b.m.position;for(let k=0;k<4;k++)for(const o of stacks)if(o.balls[0]){const dx=p.x-o.g.position.x,dz=p.z-o.g.position.z,l=Math.hypot(dx,dz)||.01,m=(o.balls[0].r+b.r)*.93;if(l<m){p.x+=dx/l*(m-l);p.z+=dz/l*(m-l)}}
-  const s=mkStack(p.x,p.z);scene.remove(b.m);put(s,b.r,b.m);SFX.crunch(.8);if(!made)hint(phone?'눈덩이를 보고 가운데 버튼을 누르면 주워요':'눈덩이를 보고 F를 누르면 주워요. 다른 눈덩이 위에 올리면 눈사람이 돼요',7)}save()}
+  const s=mkStack(p.x,p.z);scene.remove(b.m);put(s,b.r,b.m).rock=b.rock;SFX.crunch(.8);if(!made)hint(phone?'눈덩이를 보고 가운데 버튼을 누르면 주워요':'눈덩이를 보고 F를 누르면 주워요. 다른 눈덩이 위에 올리면 눈사람이 돼요',7)}save()}
 function rolling(dt){const b=g.b,p=b.m.position,h=aimBall();g.on=null;let to;
  if(h&&fits(h,b.r)&&b.r>.09){const t=h.balls[h.balls.length-1];to=h.g.position.clone();to.y+=t.m.position.y+t.r*.72+b.r*.8;g.on=h;p.lerp(to,1-Math.exp(-dt*12));return}
  to=ahead(b.r);const dx=to.x-p.x,dz=to.z-p.z,L=Math.hypot(dx,dz),mv=Math.min(L*(1-Math.exp(-dt*9)),dt*mix(8,5,clamp(b.r/.8))),snow=!onIce(p.x,p.z);
@@ -876,13 +901,16 @@ function seek(){near=null;let quiet=false;
  else if(playing&&P.sit)near={label:P.sit.swing?'그네에서 내리기':P.sit.scope?'나가기':'일어나기',fn:stand};
  else if(playing&&g&&g.mode==='roll'){near={label:g.b.r<=CARRY?'들기':'',fn:lift}}
  else if(playing&&!(g&&g.mode==='wall')){const s=tool==='snow'?aimBall():null;
-  if(s&&held.r&&fits(s,held.r))near={label:'위에 올리기',fn:()=>putDown(s)};
+  const ns=!held.r&&tool==='snow'?nearStone():null;
+  if(held.st){const t=s&&s.balls.length===1?s:nearBall();if(t&&!t.balls[0].rock&&topR(t)>=.085)near={label:'눈덩이 안에 돌 넣기',fn:()=>insertRock(t)}}
+  else if(ns&&ns.aimed)near={label:'돌 줍기',fn:()=>holdStone(ns.o)};
+  else if(s&&held.r&&fits(s,held.r))near={label:'위에 올리기',fn:()=>putDown(s)};
   else if(s&&!held.r&&s.balls.length>1)near={label:'눈사람과 인사하기',fn:()=>{const v=fwd();s.e.vx+=-v.z*2.2;s.e.vz+=v.x*2.2;SFX.done();hint('눈사람이 꾸벅 인사했어요',2);tip('hat',2,'눈사람 머리를 눈덩이로 맞히면 모자가 날아가요')}};
   else if(s&&!held.r&&topR(s)<=CARRY)near={label:'눈덩이 줍기',fn:()=>hold(takeTop(s))};
   else if(s&&!held.r)near={label:'',fn:tooBig};
-  else if(!(held.r&&pitch<-.6)){let best=.76;const f=fwd();for(const a of acts){const dx=a.p.x-P.x,dz=a.p.z-P.z,d=Math.hypot(dx,dz);if(d>(a.r||2.7)||typeof a.label==='function'&&!a.label())continue;const q=(dx*f.x+dz*f.z)/(d||1)-d*.03;if(q>best){best=q;near=a}}}
-  if(!near&&!held.r&&!g&&tool==='snow'){const b=nearBall();if(b)near={label:'눈덩이 줍기',fn:()=>hold(takeTop(b))}}
-  if(!near&&held.r&&tool==='snow'){near={label:'내려놓기',fn:()=>putDown(null)};quiet=!phone&&pitch>-.22}}
+  if(!near&&!(s&&!held.r)&&!(held.r&&pitch<-.6)){let best=.76;const f=fwd();for(const a of acts){const dx=a.p.x-P.x,dz=a.p.z-P.z,d=Math.hypot(dx,dz);if(d>(a.r||2.7)||typeof a.label==='function'&&!a.label())continue;const q=(dx*f.x+dz*f.z)/(d||1)-d*.03;if(q>best){best=q;near=a}}}
+  if(!near&&!held.r&&!g&&tool==='snow'){const b=nearBall();if(b)near={label:'눈덩이 줍기',fn:()=>hold(takeTop(b))};else if(ns)near={label:'돌 줍기',fn:()=>holdStone(ns.o)}}
+  if(!near&&held.r&&tool==='snow'){near={label:'내려놓기',fn:()=>held.st?putStone():putDown(null)};quiet=!phone&&pitch>-.22}}
  const t=near&&!quiet?(typeof near.label==='function'?near.label():near.label):'';if(pEl.hidden!==!t)pEl.hidden=!t;if(t&&pTxt.textContent!==t)pTxt.textContent=t}
 function use(){if(!playing)return;SFX.init();if(near)near.fn()}
 
@@ -939,15 +967,15 @@ function setTime(t){time=t;wins.forEach(w=>w.on=t!=='day');lampOn=t!=='day'}
 $('#time').onclick=()=>{const k=Object.keys(TIMES);setTime(k[(k.indexOf(time)+1)%3]);hint(TIMES[time].name,1.5);ui();save()};
 $('#weather').onclick=()=>{wx=(wx+1)%3;SFX.init();tip('snow',3,'눈보라가 치면 파인 눈밭이 금방 다시 덮여요');hint(WX[wx],1.5);ui();save()};
 $('#sound').onclick=()=>{snd=!snd;SFX.init();SFX.set(snd);ui();save()};
-function resetField(){held.r=0;hb.visible=false;for(const s of[...stacks])rmStack(s);for(const b of[...bricks.values()])drop(b.e);bricks.clear();for(const s of splats)if(s.m.parent)s.m.parent.remove(s.m);splats.length=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)hg[id(i,j)]=base[id(i,j)];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)touch(i,j);firstMan();save();}
+function resetField(){dropHeld();for(let i=flying.length;i--;){scene.remove(flying[i].m);flying.splice(i,1)}scatterStones();for(const s of[...stacks])rmStack(s);for(const b of[...bricks.values()])drop(b.e);bricks.clear();for(const s of splats)if(s.m.parent)s.m.parent.remove(s.m);splats.length=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)hg[id(i,j)]=base[id(i,j)];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)touch(i,j);firstMan();save();}
 {const b=$('#reset'),t=b.querySelector('span');let st=0,tm=0;const set=(n,c,x)=>{st=n;b.className=c;t.textContent=x;clearTimeout(tm);if(n)tm=setTimeout(()=>set(0,'','눈밭 초기화'),n===1?4000:2500)};b.onclick=()=>{if(st===1){resetField();SFX.init();SFX.dump(.6);set(2,'ok','새하얘졌어요')}else set(1,'sure','정말 다 지울까요?')}}
 
 /* 저장: 이 브라우저에만 */
-let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('snowplay1',JSON.stringify({v:3,snd,s:stacks.filter(s=>s.balls.length).map(s=>[+s.g.position.x.toFixed(2),+s.g.position.z.toFixed(2),s.c,s.balls.map(b=>+b.r.toFixed(3))]),b:[...bricks.values()].map(b=>[b.i,b.l,b.k])}))}catch(_){}},300)}
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('snowplay1',JSON.stringify({v:3,snd,s:stacks.filter(s=>s.balls.length).map(s=>[+s.g.position.x.toFixed(2),+s.g.position.z.toFixed(2),s.c,s.balls.map(b=>+b.r.toFixed(3)),s.balls.map(b=>b.rock?1:0)]),p:stones.map(o=>[+o.x.toFixed(2),+o.z.toFixed(2)]),b:[...bricks.values()].map(b=>[b.i,b.l,b.k])}))}catch(_){}},300)}
 let old=null;try{old=JSON.parse(localStorage.getItem('snowplay1'))}catch(_){}
-try{if(!old||!Array.isArray(old.s))throw 0;snd=old.snd!==false;SFX.set(snd);for(const q of old.s){const o={x:+q[0]||0,z:+q[1]||0};resolve(o,.3,0,false);const s=mkStack(o.x,o.z);s.c=(q[2]|0)%4;q[3].slice(0,3).forEach(r=>put(s,clamp(+r||.3,.1,.8)))}[...(old.b||[])].sort((a,b)=>a[1]-b[1]).forEach(b=>brick(b[0]|0,b[1]|0,b[2]|0,true))}
+try{if(!old||!Array.isArray(old.s))throw 0;snd=old.snd!==false;SFX.set(snd);for(const q of old.s){const o={x:+q[0]||0,z:+q[1]||0};resolve(o,.3,0,false);const s=mkStack(o.x,o.z);s.c=(q[2]|0)%4;q[3].slice(0,3).forEach((r,i)=>put(s,clamp(+r||.3,.06,.8)).rock=!!(q[4]&&q[4][i]))}if(Array.isArray(old.p))old.p.slice(0,40).forEach(q=>addStone(clamp(+q[0]||0,-25,25),clamp(+q[1]||0,-27,22)));[...(old.b||[])].sort((a,b)=>a[1]-b[1]).forEach(b=>brick(b[0]|0,b[1]|0,b[2]|0,true))}
 catch(_){if(!stacks.length)firstMan()}
-setTime('night');
+setTime('night');if(!stones.length)scatterStones();
 pop=null;ui();hintEl.style.opacity=0;
 
 /* ---------- 매 프레임 ---------- */
@@ -974,7 +1002,7 @@ function hands(dt){const on=tool==='snow',ga=g&&g.mode==='roll',ch=g&&g.mode==='
  if(!on&&!mug.visible&&!rm)rigTo.y=-1.1;if(!calm){rigTo.y+=Math.sin(clock*1.7)*.006+Math.abs(Math.sin(bob))*.018*Math.min(1,v/3);rigTo.x+=Math.cos(bob)*.012*Math.min(1,v/3)}rigTo.y-=Math.max(0,held.r-.13)*.95;rigTo.z-=Math.max(0,held.r-.1)*.9;
  rigP.lerp(rigTo,1-Math.exp(-dt*(ga?20:ch?14:10)));rig.position.copy(rigP);ringEl.setAttribute('stroke-dasharray',(c*100).toFixed(1)+' 200');ringEl.style.opacity=c?1:0;
  held.sq=Math.max(0,held.sq-dt*6);held.clap=Math.max(0,held.clap-dt*6);held.swing=Math.max(0,held.swing-dt*3.2);
- const r=held.r,k=held.sq*held.sq;hb.scale.set(r*(1-.12*k),r*(1+.08*k),r*(1-.04*k));if(ga)hb.rotation.x-=dt*5;hb.position.y=r*.25;
+ const r=held.r,k=held.sq*held.sq;hb.scale.set(r*(1-.12*k),r*(1+.08*k),r*(1-.04*k));if(ga)hb.rotation.x-=dt*5;hb.position.y=r*.25;handRock.position.set(held.st?0:r*.3,held.st?.03:r*1.02,held.st?0:r*.3);handRock.visible=!!(held.r&&(held.st||held.rock));{const c=held.st?1.15:.62*clamp(r/.12,.7,1.6);handRock.scale.copy(rockScale).multiplyScalar(c)}
  hand.forEach((h,i)=>{const s=h.userData.s,wd=r?r*.92+.035:mug.visible?.085:bowl.g.visible?.175:.17,cl=held.clap>.5?(1-held.clap)*2:held.clap*2,sw=i?Math.sin(held.swing*Math.PI):0,wob=ga&&!calm?Math.sin(clock*18+i*3)*.012:0;
   h.position.set(s*(wd+cl*.07)-sw*.12,-r*.28-.02+wob+sw*.16,.03-sw*.42);h.rotation.set(-.25-sw*1.1,s*-.2,s*(r?.42:.12)+sw*.3)})}
 function world(dt){
