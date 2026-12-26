@@ -94,11 +94,16 @@ header{z-index:2}#hint{z-index:3}
 .by{font-size:14px;line-height:1.5}.by a{color:inherit;text-underline-offset:3px}
 #menu .by{margin:14px 0 0;text-align:center}
 #by{position:absolute;left:16px;bottom:14px;color:#fff;text-shadow:0 1px 3px #0c1a4a;z-index:1}
+#tipbox{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);transform:translate(-50%,10px);display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px);width:max-content;background:#fff8e2;color:#4a3a12;border-radius:12px;padding:6px 13px 6px 7px;font-size:15px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .45s,transform .45s;word-break:keep-all}
+#tipbox.show{opacity:1;transform:translate(-50%,0)}#tipbox b{flex:none;background:#f2b632;border-radius:8px;padding:2px 8px}
+.touch #tipbox{bottom:190px}
+body:not(.on) #tipbox,.scope #tipbox{opacity:0}
 body:not(.on) :is(#aim,#tools,#by,#prompt){display:none}.touch #by{display:none}
 @media(max-width:900px){#by{display:none}}
 @media(max-height:720px){#menu>div{padding:18px 28px 14px}#menu h2{font-size:30px}#menu p{margin:4px 0 10px}#menu dl{gap:2px}#menu dl div{min-height:34px}#go{height:50px;margin-top:12px}#reset{margin-top:12px}#menu .by{margin-top:10px}}
 @media(max-width:600px){#menu>div{padding:20px 18px 16px}#menu h2{font-size:30px}#menu dt{flex-basis:104px}}
 </style>
+<div id="tipbox" aria-live="polite"><b>꿀팁</b><span></span></div>
 <div id="by" class="by">제작: 산업인력개발학전공 노희준<br>피드백: <a href="mailto:eddyjerrysnu@snu.ac.kr">eddyjerrysnu@snu.ac.kr</a></div>
 <style>
 #lens{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 0 46vmin,#060b22 47.5vmin);display:none}
@@ -295,7 +300,7 @@ function tree(x,z,s){
   for(let k=0;k<cp.count;k++)if(cp.getY(k)<0){const a=Math.atan2(cp.getZ(k),cp.getX(k));cp.setY(k,cp.getY(k)+.12*Math.cos(a*5+i*2))}
   cg.translate(0,-h*.4,0);cg.computeVertexNormals();e.caps.push(mesh(cg,M.snow,0,y+h/2+.05,0,root))}
  e.hit=b=>{if(e.snow<.35)return;const n=b.r*b.sp;if(n<.7)return;e.snow=0;setTimeout(()=>{SFX.dump();for(let i=0;i<34;i++){const a=R(6.28),q=R(.3,1.15)*s,y=R(1.4,3.6)*s;chunk(root.position.x+Math.cos(a)*q,root.position.y+y,root.position.z+Math.sin(a)*q,R(-.4,.4),R(-.6,.2),R(-.4,.4),R(.05,.15)*s);if(i%2)puff(root.position.x+Math.cos(a)*q,root.position.y+y,root.position.z+Math.sin(a)*q,R(-.3,.3),R(-1.2,-.2),R(-.3,.3),R(.4,.9)*s,R(.8,1.5))}},110)};
- circ(x,z,.95*s);acts.push({p:V(x,1,z),r:1.9+s*.6,label:'나무 흔들기',fn:()=>{e.vz+=1.1;e.hit({r:.2,sp:12});SFX.crunch(.6);if(e.snow>=.35)hint('쌓인 눈이 다 떨어졌어요',2)}});
+ circ(x,z,.95*s);acts.push({p:V(x,1,z),r:1.9+s*.6,label:'나무 흔들기',fn:()=>{tip('tree',3,'털어 낸 나무에도 눈이 다시 쌓여요. 눈보라일 때 더 빨라요');e.vz+=1.1;e.hit({r:.2,sp:12});SFX.crunch(.6);if(e.snow>=.35)hint('쌓인 눈이 다 떨어졌어요',2)}});
  return e}
 [[-13.4,-8.6,1.3],[-17.2,-8.4,1.15],[-12.4,-15,1.45],[-3.2,-16.8,1.5],[1.8,-18,1.35],[4.6,-15.6,1.05],[14.8,-12,1.35],[17.8,-6.4,1.1],[18.1,.8,1.25],[11.8,12.7,1.2],[5.4,13.6,1.2],[-5,13.4,1.1],[-9.4,13.6,1.35],[-17.6,5,1.3],[-15.6,9.6,1.1],[2.6,17.2,.7],[-2.8,17,.6],[15.6,-14.6,.75],[-6.2,-16.4,.8]].forEach(([x,z,s])=>tree(x*1.24,VZ+(z-VZ)*1.24,s));
 {const n=220,a=new T.InstancedMesh(new T.ConeGeometry(1.5,4.6,8),M.pine,n),b=new T.InstancedMesh(new T.ConeGeometry(1.12,3.3,8),M.snow,n),o=new T.Object3D();
@@ -578,7 +583,7 @@ const meteor=new T.Line(new T.BufferGeometry().setFromPoints([V(),V(1,0,0)]),new
 /* 썰매 */
 const sled=new T.Group();
 {sled.position.set(5,gh(5,13.4),13.4);sled.rotation.y=.7;scene.add(sled);const e=ent(sled,'wood');for(let i=0;i<4;i++)solid(box(.15,.05,1.35,M.red,-.27+i*.18,.24,0,sled),e);for(const q of[-1,1]){box(.05,.07,1.5,M.dark,q*.27,.05,0,sled);for(const k of[-.45,.45])box(.05,.16,.07,M.dark,q*.27,.15,k,sled);const c=mesh(new T.TorusGeometry(.17,.028,6,10,2),M.dark,q*.27,.21,-.74,sled);c.rotation.set(0,Math.PI/2,0);c.rotation.z=-.0}
- acts.push({p:sled.position,r:2.2,label:'썰매 타기',fn:()=>{P.sled={v:4.5,a:yaw,d:0};P.x=sled.position.x;P.z=sled.position.z;SFX.whoosh(.6);hint(phone?'위로 밀면 속도가 나요. 보는 쪽으로 미끄러져요':'W로 속도를 내고 S로 멈춰요. 보는 쪽으로 미끄러져요',5)}})}
+ acts.push({p:sled.position,r:2.2,label:'썰매 타기',fn:()=>{tip('sled',2,'얼음 연못 위에서는 썰매가 훨씬 오래 미끄러져요');P.sled={v:4.5,a:yaw,d:0};P.x=sled.position.x;P.z=sled.position.z;SFX.whoosh(.6);hint(phone?'위로 밀면 속도가 나요. 보는 쪽으로 미끄러져요':'W로 속도를 내고 S로 멈춰요. 보는 쪽으로 미끄러져요',5)}})}
 function offSled(){const a=P.sled.a;P.sled=null;P.x+=Math.cos(a)*.8;P.z-=Math.sin(a)*.8;P.vx=P.vz=0;resolve(P,.3,0,true)}
 function sledding(dt,fz){const q=P.sled,ice=onIce(P.x,P.z);q.v=clamp(q.v+(fz>0?5.5*(1-q.v/10.5):fz<0?-9:0)*dt-(ice?.15:.9)*dt,0,10);q.a+=Math.atan2(Math.sin(yaw-q.a),Math.cos(yaw-q.a))*(1-Math.exp(-dt*(ice?1.3:3)));const ox=P.x,oz=P.z;P.vx=-Math.sin(q.a)*q.v;P.vz=-Math.cos(q.a)*q.v;P.x+=P.vx*dt;P.z+=P.vz*dt;resolve(P,.55,0,true);
  const mv=Math.hypot(P.x-ox,P.z-oz);if(q.v>1.5&&mv<q.v*dt*.6){if(q.v>3.5){SFX.thump(.4,2);if(!calm)shake=.012;for(let i=0;i<14;i++)chunk(P.x+R(-.5,.5),.2,P.z+R(-.5,.5),R(-2,2),R(1,2.6),R(-2,2),R(.02,.06))}q.v*=.25}
@@ -597,7 +602,7 @@ function animal(kind,x,z){const g=new T.Group(),e=ent(g,'fur'),legs=[],head=new 
  acts.push({p:g.position,r:2.1,label:kind==='deer'?'사슴 쓰다듬기':'토끼 쓰다듬기',fn:()=>{c.pet=2.2;c.st=0;c.t=4;c.a=Math.atan2(P.x-c.x,P.z-c.z);SFX.pat(.3);hint(kind==='deer'?'사슴이 기분 좋게 고개를 비벼요':'토끼가 코를 찡긋해요',2.5)}})}
 animal('deer',9,-3.4);animal('deer',-3.6,-12);animal('deer',15.6,-12.4);animal('bun',-12.6,6.6);animal('hare',9,16);animal('bun',-16.4,-13);
 function beasts(dt){for(const c of zoo){c.t-=dt;c.pet=Math.max(0,c.pet-dt);const deer=c.kind==='deer',pd=Math.hypot(P.x-c.x,P.z-c.z);
-  if(!deer&&c.st<2&&!c.pet&&pd<2.6&&Math.hypot(P.vx,P.vz)>4.6)c.run(P.x,P.z);
+  if(!deer&&c.st<2&&!c.pet&&pd<2.6&&Math.hypot(P.vx,P.vz)>4.6){c.run(P.x,P.z);tip('rabbit',2,'토끼는 가까이에서 뛰면 도망가요. 천천히 걸어가 보세요')}
   if(c.st===0&&c.t<=0){for(let i=0;i<8;i++){const a=R(6.28),q=R(2,6),x=c.x+Math.cos(a)*q,z=c.z+Math.sin(a)*q;if(Math.hypot(x-VX,z-VZ)<VR-2&&!onIceFar(x,z)){c.tx=x;c.tz=z;c.st=1;c.t=9;break}}if(c.st===0)c.t=1}
   let v=0;if(c.st){const dx=c.tx-c.x,dz=c.tz-c.z,l=Math.hypot(dx,dz);if(l<.3||c.t<=0){c.st=0;c.t=R(2.5,8)}else{v=c.st===2?(deer?4.8:4):(deer?.95:.8);const w=Math.atan2(dx,dz);c.a+=Math.atan2(Math.sin(w-c.a),Math.cos(w-c.a))*(1-Math.exp(-dt*(c.st===2?9:3)));const p={x:c.x+Math.sin(c.a)*v*dt,z:c.z+Math.cos(c.a)*v*dt},qx=p.x,qz=p.z;resolve(p,c.r,0,true);const md=Math.hypot(p.x-P.x,p.z-P.z),mn=c.r+.4;if(md<mn){p.x=P.x+(p.x-P.x)/(md||1)*mn;p.z=P.z+(p.z-P.z)/(md||1)*mn}if(Math.hypot(p.x-qx,p.z-qz)>v*dt*.7&&c.st===1){c.st=0;c.t=R(.5,2)}c.x=p.x;c.z=p.z}}
   c.w+=v*dt;const hop=deer?(c.st===2?Math.abs(Math.sin(c.w*2.2))*.22:0):v?Math.abs(Math.sin(c.w*(c.st===2?4:7)))*(c.st===2?.2:.09):0;c.g.position.set(c.x,(onIce(c.x,c.z)?0:gh(c.x,c.z))+hop,c.z);c.g.rotation.y+=Math.atan2(Math.sin(c.a-c.g.rotation.y),Math.cos(c.a-c.g.rotation.y))*(1-Math.exp(-dt*7));
@@ -741,7 +746,11 @@ const word=r=>r<.075?'귤':r<.11?'사과':r<.16?'멜론':'수박';
 const flying=[],ray=new T.Raycaster();let shake=0,stop=0,kickX=0;
 function throwBall(s){
  if(!held.r)return;const st=V();hb.getWorldPosition(st);const seen=pick(W/2,H/2),dir=ray.ray.direction.clone(),gp=onGround(W/2,H/2,40),D=clamp(Math.min(seen?seen.distance:40,gp?gp.distanceTo(cam.position):40),2,mix(6,19,s));
- const big=held.r>.27,aim=dir.multiplyScalar(big?Math.min(D,5):D).add(cam.position),sp=big?mix(3.6,6.6,s)*(1.15-held.r*.5):mix(9,25,s)*(1-.95*(held.r-.05))*(.86+.14*held.pack),far=aim.distanceTo(st),v=aim.sub(st).normalize().multiplyScalar(sp);if(big){v.y=clamp(v.y,-1.5,1.5)+mix(1.3,2.7,s)}else v.y+=.5*9.8*far/sp;v.x+=P.vx*.4;v.z+=P.vz*.4;
+ /* 작을수록 멀리, 클수록 묵직하게: 끊기는 지점 없이 이어진다 */
+ const big=held.r>.27,h0=clamp((held.r-.1)/.4),w=h0*h0*(3-2*h0),top=(4.9+20.1*Math.exp(-4.05*(held.r-.05)))*(.9+.13*held.pack),sp=mix(top*mix(.38,.55,w),top,s);
+ const aim=dir.multiplyScalar(Math.min(D,mix(mix(6,19,s),5,w))).add(cam.position),far=aim.distanceTo(st),v=aim.sub(st).normalize().multiplyScalar(sp);v.y=mix(v.y+.5*9.8*far/sp,clamp(v.y,-1.5,1.5)+mix(1.4,2.9,s),w);
+ tip('size',3,'눈덩이는 작을수록 멀리, 클수록 가까이 묵직하게 떨어져요');if(s<.45)tip('power',4,(phone?'빨간 버튼을':'왼쪽 버튼을')+' 오래 누를수록 더 세게 던져요');
+ v.x+=P.vx*.4;v.z+=P.vz*.4;
  const m=mesh(lumpy(sph(16),mix(.1,.02,held.pack),2),M.snow);m.scale.setScalar(held.r);m.position.copy(st);scene.add(m);
  flying.push({m,r:held.r,pack:held.pack,v,t:0,tr:0,big});if(big)SFX.heave();else SFX.whoosh(s);held.r=0;held.pack=0;hb.visible=false;held.swing=1;kickX=calm?0:.012*s;gave++;
  if(gave===1)hint('좋아요! 눈덩이를 여러 개 만들어 모아 두고 던져도 재밌어요',6);else if(gave===3)hint('종, 창문, 고드름, 모닥불에도 던져 보세요',5)}
@@ -749,10 +758,10 @@ let gave=0;
 function burst(p,n,r,pack,v){const k=calm?.5:1,c=(12+r*130)*k|0;
  for(let i=0;i<c;i++){const s=R(1.2,4.6)*(.7+r*2);chunk(p.x+R(-r,r)*.6,p.y+R(-r,r)*.6,p.z+R(-r,r)*.6,n.x*s*.7+R(-1,1)*s*.6-v.x*.04,n.y*s*.7+R(-.2,1)*s*.65,n.z*s*.7+R(-1,1)*s*.6-v.z*.04,R(.1,.34)*r)}
  for(let i=0;i<(7+r*36)*k;i++)puff(p.x+R(-r,r),p.y+R(-r,r),p.z+R(-r,r),n.x*1.4+R(-1.1,1.1),n.y*1.2+R(-.2,1.3),n.z*1.4+R(-1.1,1.1),R(2.2,4.6)*r*(1.3-pack*.05),R(.35,.85),.55)}
-function shatter(b,p,n){SFX.dump(.9);SFX.crunch(1);const y=gh(p.x,p.z);for(let i=0;i<22;i++){const a=R(6.28),v=R(.6,2.6);chunk(p.x+Math.cos(a)*b.r*.5,p.y+R(0,b.r*.6),p.z+Math.sin(a)*b.r*.5,Math.cos(a)*v+b.v.x*.22,R(.6,2.4),Math.sin(a)*v+b.v.z*.22,R(.1,.27)*b.r)}
+function shatter(b,p,n){tip('shards',2,'큰 눈덩이가 부서지면 작은 눈덩이가 남아요. 주워서 또 던져 보세요');SFX.dump(.9);SFX.crunch(1);const y=gh(p.x,p.z);for(let i=0;i<22;i++){const a=R(6.28),v=R(.6,2.6);chunk(p.x+Math.cos(a)*b.r*.5,p.y+R(0,b.r*.6),p.z+Math.sin(a)*b.r*.5,Math.cos(a)*v+b.v.x*.22,R(.6,2.4),Math.sin(a)*v+b.v.z*.22,R(.1,.27)*b.r)}
  for(let i=0;i<14;i++){const a=R(6.28);puff(p.x+Math.cos(a)*b.r,y+R(.05,.4),p.z+Math.sin(a)*b.r,Math.cos(a)*R(.8,2.2),R(.1,.7),Math.sin(a)*R(.8,2.2),R(.7,1.5)*b.r+.3,R(.7,1.4),.5)}
  if(!onIce(p.x,p.z))dig(p.x,p.z,b.r*1.7,.13,.7);const w=Math.hypot(b.v.x,b.v.z)||1,k=b.r>.45?3:2;if(stacks.reduce((a,s)=>a+s.balls.length,0)<52)for(let i=0;i<k;i++){const a=Math.atan2(b.v.x,b.v.z)+(i-(k-1)/2)*.95+R(-.2,.2),q={x:p.x+n.x*b.r+Math.sin(a)*b.r*R(1,1.7),z:p.z+n.z*b.r+Math.cos(a)*b.r*R(1,1.7)};resolve(q,.2,0,false);put(mkStack(q.x,q.z),b.r*R(.26,.4))}save()}
-function impact(b,p,n,e){if(b.big)shatter(b,p,n);
+function impact(b,p,n,e){if(e===bellE)tip('bell',2,'종은 큰 눈덩이로 맞힐수록 낮은 소리가 나요');if(wins.includes(e))tip('win',2,'창문을 맞힐 때마다 불이 켜지거나 꺼져요');if(b.big)shatter(b,p,n);
  const sp=b.v.length(),d=p.distanceTo(cam.position),pow=clamp(b.r*sp/3.4);b.sp=sp;b.at=p;
  burst(p,n,b.r,b.pack,b.v);SFX.thump(pow,d);scare(p,2.2);
  if(!calm){shake=Math.max(shake,pow*clamp(1.3-d*.05,.25,1)*.016);if(pow>.45)stop=.03+pow*.02}
@@ -763,7 +772,7 @@ function impact(b,p,n,e){if(b.big)shatter(b,p,n);
   if(e.kind==='wood'||e.kind==='roof')SFX.wood();if(e.kind==='metal'||e.kind==='rock')SFX.metal();if(e.hit)e.hit(b)}
  else{dig(p.x,p.z,Math.max(.36,b.r*2.8),.05+b.r*.3,.6);splat(p,n,null,s*.8)}}
 function fly(dt){for(let i=flying.length;i--;){const b=flying[i],a=b.m.position.clone();b.t+=dt;b.v.y-=9.8*dt;const q=a.clone().addScaledVector(b.v,dt),dir=q.clone().sub(a),L=dir.length();dir.divideScalar(L||1);
-  b.m.rotation.x-=dt*(b.big?2.2:7);b.m.rotation.z+=dt*(b.big?.5:3);let gone=false;
+  b.m.rotation.x-=dt*mix(7,2.2,clamp(b.r/.4));b.m.rotation.z+=dt*mix(3,.5,clamp(b.r/.4));let gone=false;
   for(const p of props)if(p.st===0||p.st===2){const c=p.m.position,t=clamp(c.clone().sub(a).dot(dir),0,L),w=a.clone().addScaledVector(dir,t);if(w.distanceTo(c)<p.r+b.r){p.st=1;p.t=0;p.v.set(b.v.x*.38+R(-1,1),R(2.2,3.6),b.v.z*.38);p.w.set(R(-14,14),R(-8,8),R(-14,14));SFX.can();impact(b,w,dir.clone().negate(),null_);gone=true;break}}
   if(!gone){ray.set(a,dir);ray.near=0;ray.far=L+b.r*.6;const h=ray.intersectObjects(solids,false)[0];
    if(h){const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);if(n.dot(dir)>0)n.negate();impact(b,h.point,n,h.object.userData.e);gone=true}}
@@ -773,6 +782,11 @@ function fly(dt){for(let i=flying.length;i--;){const b=flying[i],a=b.m.position.
   if(gone){scene.remove(b.m);b.m.geometry.dispose();flying.splice(i,1);continue}
   b.m.position.copy(q);b.tr+=dt;if(b.tr>.03){b.tr=0;puff(q.x,q.y,q.z,R(-.2,.2),R(-.2,.2),R(-.2,.2),b.r*2,.4,.28*(1.3-b.pack*.6))}}}
 const null_={root:null,kind:'can',sway:0},rail_={root:null,kind:'wood',sway:0};
+
+/* ---------- 꿀팁: 같은 행동을 여러 번 하면 딱 한 번 ---------- */
+const tipEl=$('#tipbox'),tipN={},tipQ=[];let tipSeen={},tipT=0;try{tipSeen=JSON.parse(localStorage.getItem('snowtips'))||{}}catch(_){}
+function tip(k,n,t){if(tipSeen[k])return;tipN[k]=(tipN[k]||0)+1;if(tipN[k]<n)return;tipSeen[k]=1;tipQ.push([k,t])}
+function tipping(dt){if(!playing)return;if(tipT>0){tipT-=dt;if(tipT<=.6)tipEl.classList.remove('show');return}if(hintT>0||P.sit&&P.sit.scope||magic.t>=0||!tipQ.length)return;const[k,t]=tipQ.shift();tipEl.lastChild.textContent=t;tipEl.classList.add('show');tipT=7.5;try{const o=JSON.parse(localStorage.getItem('snowtips'))||{};o[k]=1;localStorage.setItem('snowtips',JSON.stringify(o))}catch(_){}}
 
 /* ---------- 조작 ---------- */
 const phone=matchMedia('(hover:none) and (pointer:coarse)').matches;document.documentElement.classList.toggle('touch',phone);
@@ -795,7 +809,7 @@ const fits=(s,r)=>s.balls.length<3&&topR(s)>r*.75;
 function takeTop(s){const b=s.balls.pop();solids.splice(solids.indexOf(b.m),1);scene.attach(b.m);if(s.balls.length)lay(s,true);else rmStack(s);return b}
 function hold(b){scene.remove(b.m);held.r=b.r;held.pack=.75;held.sq=held.clap=1;shape();hb.visible=true;SFX.pat(.6);save();if(!took++)hint(phone?'눈덩이를 들었어요. 빨간 버튼을 꾹 눌렀다 놓으면 던져요':'눈덩이를 들었어요. 왼쪽 꾹 눌렀다 놓으면 던지고, F를 누르면 내려놓아요',7)}
 let took=0;
-function lift(){const b=g.b;if(b.r>CARRY){hint('너무 커서 들 수 없어요. 굴려서 옮겨 주세요',2.5);return}g=null;hold(b)}
+function lift(){const b=g.b;if(b.r<=CARRY)tipSeen.lift=1;if(b.r>CARRY){hint('너무 커서 들 수 없어요. 굴려서 옮겨 주세요',2.5);return}g=null;hold(b)}
 function putDown(s){const p=ahead(held.r),m=mesh(ballG[R(3)|0],M.snow,p.x,0,p.z,scene),b={m,r:held.r};m.scale.setScalar(b.r);held.r=0;hb.visible=false;settle({b,on:s})}
 function down(){if(!playing||g)return;if(P.sit&&P.sit.scope){if(now.stars>.6)atAAA()?openClub():aimNext();return}SFX.init();cocoa=0;
  if(tool==='snow'){if(held.r){g={mode:'charge',t:0};return}
@@ -803,9 +817,9 @@ function down(){if(!playing||g)return;if(P.sit&&P.sit.scope){if(now.stars>.6)atA
   const p=ahead(.07);if(onIce(p.x,p.z)){hint('얼음 위에는 뭉칠 눈이 없어요',2);return}
   if(stacks.reduce((a,s)=>a+s.balls.length,0)>=60){hint('눈덩이가 너무 많아요. 던져서 부수거나 치워 주세요');return}
   const m=mesh(ballG[R(3)|0],M.snow,p.x,gh(p.x,p.z)+.05,p.z,scene);m.scale.setScalar(.06);g={mode:'roll',b:{m,r:.06},acc:0};SFX.crunch(.7);if(!made)hint(phone?'누른 채 걸으면 더 빨리 커져요':'누른 채 걸으면 더 빨리 커져요. F를 누르면 바로 들어요',6)}
- else{const c=wallCell();if(c){g={mode:'wall',l:c[1],wp:V(bx(c[0]),0,bz(c[2])),d:clamp(Math.hypot(bx(c[0])-P.x,bz(c[2])-P.z),1,6)};brick(...c)}else hint(bricks.size>=320?'눈벽을 많이 쌓았어요. 오른쪽 버튼으로 조금 허물어 주세요':'건물 안쪽이라 쌓을 수 없어요. 조금 옆을 봐 주세요',2)}}
+ else{const c=wallCell();if(c){g={mode:'wall',l:c[1],wp:V(bx(c[0]),0,bz(c[2])),d:clamp(Math.hypot(bx(c[0])-P.x,bz(c[2])-P.z),1,6)};if(brick(...c)){tip('wall',5,'누른 채로 옆을 둘러보면 눈벽이 쭉 이어져요');tip('climb',12,'눈벽은 점프해서 올라설 수 있어요. 계단처럼 쌓아 보세요')}}else hint(bricks.size>=320?'눈벽을 많이 쌓았어요. 오른쪽 버튼으로 조금 허물어 주세요':'건물 안쪽이라 쌓을 수 없어요. 조금 옆을 봐 주세요',2)}}
 let made=0;
-function release(){if(!g)return;const q=g;g=null;if(q.mode==='charge')throwBall(clamp(q.t/.75));else if(q.mode==='roll'){settle(q);made++}}
+function release(){if(!g)return;const q=g;g=null;if(q.mode==='charge')throwBall(clamp(q.t/.75));else if(q.mode==='roll'){settle(q);made++;if(q.b.r<=CARRY)tip('lift',4,phone?'굴리는 중에 가운데 버튼을 누르면 바로 들 수 있어요':'굴리는 중에 F를 누르면 내려놓지 않고 바로 들 수 있어요')}}
 function alt(){if(!playing||g||tool!=='wall')return;SFX.init();const h=pick(W/2,H/2);if(h&&h.distance<7)for(const b of[...bricks.values()])if(b.e===h.object.userData.e){crumble(b);break}}
 function ahead(rad){const f=fwd(),gp=onGround(W/2,H/2,9),d=clamp(gp?Math.hypot(gp.x-P.x,gp.z-P.z):2.2,.95+rad,3.8),p={x:P.x+f.x*d,z:P.z+f.z*d};resolve(p,rad*.8,0,false);return p}
 function settle(q){const b=q.b;if(q.on&&stacks.includes(q.on)){const s=q.on;scene.remove(b.m);s.face=Math.atan2(P.x-s.g.position.x,P.z-s.g.position.z);put(s,b.r,b.m);b.m.rotation.set(0,R(6),0);SFX.crunch(1);SFX.done();if(s.balls.length===2)hint('눈사람 완성! 하나 더 올려도 돼요',4)}
@@ -828,7 +842,7 @@ function seek(){near=null;let quiet=false;
  else if(playing&&g&&g.mode==='roll'){if(g.b.r<=CARRY)near={label:'들기',fn:lift}}
  else if(playing&&!(g&&g.mode==='wall')){const s=tool==='snow'?aimBall():null;
   if(s&&held.r&&fits(s,held.r))near={label:'위에 올리기',fn:()=>putDown(s)};
-  else if(s&&!held.r&&s.balls.length>1)near={label:'눈사람과 인사하기',fn:()=>{const v=fwd();s.e.vx+=-v.z*2.2;s.e.vz+=v.x*2.2;SFX.done();hint('눈사람이 꾸벅 인사했어요',2)}};
+  else if(s&&!held.r&&s.balls.length>1)near={label:'눈사람과 인사하기',fn:()=>{const v=fwd();s.e.vx+=-v.z*2.2;s.e.vz+=v.x*2.2;SFX.done();hint('눈사람이 꾸벅 인사했어요',2);tip('hat',2,'눈사람 머리를 눈덩이로 맞히면 모자가 날아가요')}};
   else if(s&&!held.r&&topR(s)<=CARRY)near={label:'눈덩이 줍기',fn:()=>hold(takeTop(s))};
   else if(!(held.r&&pitch<-.6)){let best=.76;const f=fwd();for(const a of acts){const dx=a.p.x-P.x,dz=a.p.z-P.z,d=Math.hypot(dx,dz);if(d>(a.r||2.7)||typeof a.label==='function'&&!a.label())continue;const q=(dx*f.x+dz*f.z)/(d||1)-d*.03;if(q>best){best=q;near=a}}}
   if(!near&&!held.r&&!g&&tool==='snow'){const b=nearBall();if(b)near={label:'눈덩이 줍기',fn:()=>hold(takeTop(b))}}
@@ -887,7 +901,7 @@ let time='night',wx=1,snd=true,ask=0;const WX=['갠 하늘','함박눈','눈보�
 function ui(){$('#time').innerHTML='<kbd>T</kbd>'+ic[time]+'<span>'+TIMES[time].name+'</span>';$('#weather').innerHTML='<kbd>G</kbd>'+ic['w'+wx]+'<span>'+WX[wx]+'</span>';$('#sound').innerHTML='<kbd>M</kbd>'+ic[snd?'on':'off'];$('#sound').setAttribute('aria-label',snd?'소리 끄기':'소리 켜기');}
 function setTime(t){time=t;wins.forEach(w=>w.on=t!=='day');lampOn=t!=='day'}
 $('#time').onclick=()=>{const k=Object.keys(TIMES);setTime(k[(k.indexOf(time)+1)%3]);hint(TIMES[time].name,1.5);ui();save()};
-$('#weather').onclick=()=>{wx=(wx+1)%3;SFX.init();hint(WX[wx],1.5);ui();save()};
+$('#weather').onclick=()=>{wx=(wx+1)%3;SFX.init();tip('snow',3,'눈보라가 치면 파인 눈밭이 금방 다시 덮여요');hint(WX[wx],1.5);ui();save()};
 $('#sound').onclick=()=>{snd=!snd;SFX.init();SFX.set(snd);ui();save()};
 function resetField(){held.r=0;hb.visible=false;for(const s of[...stacks])rmStack(s);for(const b of[...bricks.values()])drop(b.e);bricks.clear();for(const s of splats)if(s.m.parent)s.m.parent.remove(s.m);splats.length=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)hg[id(i,j)]=base[id(i,j)];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)touch(i,j);firstMan();save();}
 {const b=$('#reset'),t=b.querySelector('span');let st=0,tm=0;const set=(n,c,x)=>{st=n;b.className=c;t.textContent=x;clearTimeout(tm);if(n)tm=setTimeout(()=>set(0,'','눈밭 초기화'),n===1?4000:2500)};b.onclick=()=>{if(st===1){resetField();SFX.init();SFX.dump(.6);set(2,'ok','새하얘졌어요')}else set(1,'sure','정말 다 지울까요?')}}
@@ -950,7 +964,7 @@ function world(dt){
  smoke+=dt;if(smoke>.1){smoke=0;const chimney=houses[smokeN++%3].smoke;puff(chimney.x+R(-.1,.1),chimney.y,chimney.z,R(-.1,.2),R(1.4,1.9),0,R(.7,1.1),3.4,.32)}}
 let lens=false,tick=0,smokeN=0,bob=0,label='',smoke=0,prev=performance.now(),slow=0,cnt=0,drops=0;
 function step(dt){clock+=dt;
- if(hintT>0&&(hintT-=dt)<=0)hintEl.style.opacity=0;
+ if(hintT>0&&(hintT-=dt)<=0)hintEl.style.opacity=0;tipping(dt);
  const kx=(keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);yawT+=kx*dt*1.9;pitchT=clamp(pitchT+ky*dt*1.3,-1.35,1.35);
  if((free||relock)&&playing){const e=mouse.x/W;if(e<.06)yawT+=dt*2.2*(1-e/.06);else if(e>.94)yawT-=dt*2.2*(1-(1-e)/.06)}
  walk(dt);
