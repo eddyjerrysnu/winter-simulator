@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "w": {
+      ".read": "auth != null",
+      "p": {
+        "$i": {
+          ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['u','s','n','t'])",
+          ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid || data.child('t').val() < now - 30000) && (!newData.exists() || newData.child('u').val() === auth.uid)",
+          "u": {
+            ".validate": "newData.isString()"
+          },
+          "s": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      },
+      "m": {
+        "$i": {
+          ".write": "auth != null && $i.matches(/^[0-9]$/) && (root.child('w/p/' + $i + '/u').val() === auth.uid || (!newData.exists() && !root.child('w/p/' + $i).exists()))",
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        }
+      },
+      "e": {
+        ".indexOn": "t",
+        "$k": {
+          ".write": "auth != null && (newData.exists() ? (!data.exists() && newData.child('u').val() === auth.uid && root.child('w/p/' + newData.child('i').val() + '/u').val() === auth.uid) : (data.child('u').val() === auth.uid || data.child('t').val() < now - 30000))",
+          ".validate": "newData.hasChildren(['u','i','d','t'])",
+          "u": {
+            ".validate": "newData.isString()"
+          },
+          "i": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "$x": {
+            ".validate": false
+          }
+        }
+      },
+      "b": {
+        "$k": {
+          ".write": "auth != null && $k.matches(/^-?[0-9][0-9]?_[0-9]_-?[0-9][0-9]?$/)",
+          ".validate": "newData.val() === 1"
+        }
+      },
+      "s": {
+        "$k": {
+          ".write": "auth != null && $k.matches(/^[a-z0-9]{1,10}$/)",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
+      }
+    }
+  }
+}
