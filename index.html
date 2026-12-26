@@ -94,6 +94,7 @@ header{z-index:2}#hint{z-index:3}
 .by{font-size:14px;line-height:1.5}.by a{color:inherit;text-underline-offset:3px}
 #menu .by{margin:14px 0 0;text-align:center}
 #by{position:absolute;left:16px;bottom:14px;color:#fff;text-shadow:0 1px 3px #0c1a4a;z-index:1}
+#frost{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 52%,#cfe8ff66 82%,#e8f5ffcc 100%)}
 #tipbox{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);transform:translate(-50%,10px);display:flex;align-items:center;gap:9px;max-width:calc(100% - 32px);width:max-content;background:#fff8e2;color:#4a3a12;border-radius:12px;padding:6px 13px 6px 7px;font-size:15px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .45s,transform .45s;word-break:keep-all}
 #tipbox.show{opacity:1;transform:translate(-50%,0)}#tipbox b{flex:none;background:#f2b632;border-radius:8px;padding:2px 8px}
 .touch #tipbox{bottom:190px}
@@ -103,6 +104,7 @@ body:not(.on) :is(#aim,#tools,#by,#prompt){display:none}.touch #by{display:none}
 @media(max-height:720px){#menu>div{padding:18px 28px 14px}#menu h2{font-size:30px}#menu p{margin:4px 0 10px}#menu dl{gap:2px}#menu dl div{min-height:34px}#go{height:50px;margin-top:12px}#reset{margin-top:12px}#menu .by{margin-top:10px}}
 @media(max-width:600px){#menu>div{padding:20px 18px 16px}#menu h2{font-size:30px}#menu dt{flex-basis:104px}}
 </style>
+<div id="frost"></div>
 <div id="tipbox" aria-live="polite"><b>꿀팁</b><span></span></div>
 <div id="by" class="by">제작: 산업인력개발학전공 노희준<br>피드백: <a href="mailto:eddyjerrysnu@snu.ac.kr">eddyjerrysnu@snu.ac.kr</a></div>
 <style>
@@ -395,10 +397,55 @@ for(const[x,z]of[[-2.5,14],[2.5,14],[8.6,2.6],[-14,-7.4]]){const g=new T.Group()
  for(let i=0;i<7;i++)solid(box(.3,1.35+.18*Math.sin(i/6*Math.PI),.08,M.red,-1.17+i*.39,.7,-.05,g),e);
  acts.push({p:V(0,1,VZ+VR),label:'문 밀어 보기',fn:()=>{SFX.wood();e.vx+=.5;hint('눈이 잔뜩 쌓여서 열리지 않아요. 오늘은 마을에서 놀아요',3)}})}
 
-/* 얼음 연못 */
-{const g=new T.Group();g.position.set(POND.x,0,POND.z);scene.add(g);const e=ent(g,'ice',()=>SFX.can());
- const ice=new T.Mesh(new T.CircleGeometry(POND.r+.25,48),new T.MeshPhongMaterial({color:0x9fcbe8,shininess:110,specular:0x8fb4d0}));ice.rotation.x=-Math.PI/2;ice.position.y=-.02;ice.receiveShadow=true;g.add(ice);solid(ice,e);const rim=mesh(lumpy(new T.TorusGeometry(POND.r+.12,.24,8,64),.02),M.snow,0,-.02,0,g);rim.rotation.x=Math.PI/2;rim.scale.z=.45;rim.castShadow=false;
- const lm=new T.LineBasicMaterial({color:0xe9f6ff});for(let i=0;i<9;i++){const a=R(6.28),q=R(.3,2.2),b=R(6.28),p=[];for(let k=0;k<5;k++){const x=Math.cos(a)*q+Math.cos(b)*k*.3+R(-.08,.08),z=Math.sin(a)*q+Math.sin(b)*k*.3+R(-.08,.08);if(Math.hypot(x,z)<POND.r)p.push(V(x,-.01,z))}if(p.length>1)g.add(new T.Line(new T.BufferGeometry().setFromPoints(p),lm))}}
+/* 얼음 연못: 여러 번 뛰면 금이 가다 깨지고, 아무도 없을 때 다시 언다 */
+const lake={st:'ice',n:0,t:0,calm:0,plates:[],rings:[],cold:0,told:false,step:0};
+{const g=lake.g=new T.Group();g.position.set(POND.x,0,POND.z);scene.add(g);const e=ent(g,'ice',b=>{SFX.can();if(b.big)crackIce(b.at.x,b.at.z)});
+ const ice=lake.ice=new T.Mesh(new T.CircleGeometry(POND.r+.25,48),new T.MeshPhongMaterial({color:0x9fcbe8,shininess:120,specular:0x35495c,transparent:true}));ice.rotation.x=-Math.PI/2;ice.position.y=-.02;ice.receiveShadow=true;ice.userData.keep=1;g.add(ice);solid(ice,e);const rim=mesh(lumpy(new T.TorusGeometry(POND.r+.12,.24,8,64),.02),M.snow,0,-.02,0,g);rim.rotation.x=Math.PI/2;rim.scale.z=.45;rim.castShadow=false;
+ const we=ent(g,'water'),w=lake.water=new T.Mesh(new T.CircleGeometry(POND.r+.25,48),new T.MeshPhongMaterial({color:0x1f5784,shininess:150,specular:0x2f4658}));w.rotation.x=-Math.PI/2;w.position.y=-.05;w.receiveShadow=true;w.userData.keep=1;g.add(w);solid(w,we);
+ const lm=new T.LineBasicMaterial({color:0xe9f6ff,transparent:true});lake.lm=lm;for(let i=0;i<9;i++){const a=R(6.28),q=R(.3,2.2),b=R(6.28),p=[];for(let k=0;k<5;k++){const x=Math.cos(a)*q+Math.cos(b)*k*.3+R(-.08,.08),z=Math.sin(a)*q+Math.sin(b)*k*.3+R(-.08,.08);if(Math.hypot(x,z)<POND.r)p.push(V(x,-.01,z))}if(p.length>1)g.add(new T.Line(new T.BufferGeometry().setFromPoints(p),lm))}
+ lake.cm=new T.MeshLambertMaterial({color:0xf3fbff,side:T.DoubleSide,transparent:true});lake.cr=new T.Group();g.add(lake.cr);
+ const pm=new T.MeshPhongMaterial({color:0xb4dcf2,shininess:110,specular:0x8fb4d0,flatShading:true});for(let i=0;i<22;i++){const o=mesh(new T.CylinderGeometry(1,.94,1,5+i%3),pm,0,0,0,g);o.visible=false;o.castShadow=false;lake.plates.push({m:o,x:0,z:0,vx:0,vz:0,r:1,a:0,p:R(6.28)})}
+ for(let i=0;i<8;i++){const m=new T.Mesh(new T.RingGeometry(.86,1,36),new T.MeshBasicMaterial({color:0xcfe9ff,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;g.add(m);lake.rings.push({m,t:9,s:1})}}
+const wet=(x,z)=>lake.st!=='ice'&&Math.hypot(x-POND.x,z-POND.z)<POND.r;
+function ring(x,z,s=1){const o=lake.rings.reduce((a,b)=>b.t>a.t?b:a);o.t=0;o.s=s;o.m.position.set(x-POND.x,-.042+R(.004),z-POND.z)}
+function splash(x,z,k=1){SFX.splash(k);ring(x,z,k);if(k>.6)setTimeout(()=>ring(x,z,k*.7),140);for(let i=0;i<8+k*18;i++){const a=R(6.28),v=R(.4,1.7)*k;puff(x+Math.cos(a)*.15*k,.02,z+Math.sin(a)*.15*k,Math.cos(a)*v,R(1.4,4)*Math.sqrt(k),Math.sin(a)*v,R(.09,.26)*(.6+k*.5),R(.35,.75),.7)}}
+/* 금: 밟은 자리에서 뻗어 나간다 */
+function crackMarks(x,z,n){const p=[],add=(ax,az,bx1,bz1,w)=>{const dx=bx1-ax,dz=bz1-az,l=Math.hypot(dx,dz)||1,ux=-dz/l*w,uz=dx/l*w;p.push(ax-ux,0,az-uz,ax+ux,0,az+uz,bx1+ux*.6,0,bz1+uz*.6,ax-ux,0,az-uz,bx1+ux*.6,0,bz1+uz*.6,bx1-ux*.6,0,bz1-uz*.6)};
+ const walk1=(ax,az,a,len,w,br)=>{let l=0;while(l<len){const d=R(.18,.42);a+=R(-.5,.5);const nx=ax+Math.cos(a)*d,nz=az+Math.sin(a)*d;if(Math.hypot(nx,nz)>POND.r+.1)break;add(ax,az,nx,nz,w*(1-l/len*.7));if(br&&R()<.35)walk1(nx,nz,a+(R()<.5?-1:1)*R(.6,1.1),len*.35,w*.55,false);ax=nx;az=nz;l+=d}};
+ const k=5+n*2,o=R(6.28);for(let i=0;i<k;i++)walk1(x-POND.x,z-POND.z,o+i/k*6.2832+R(-.25,.25),.7+n*1.05+R(.6),.016+n*.006,true);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();const nn=g.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);const m=new T.Mesh(g,lake.cm);m.position.y=-.012+n*.001;m.userData.n=n;lake.cr.add(m)}
+function clearCracks(n=0){for(const m of[...lake.cr.children])if(m.userData.n>n){lake.cr.remove(m);m.geometry.dispose()}}
+const JUMPS=4;
+function crackIce(x,z){if(lake.st!=='ice'||!onIce(x,z))return;lake.n++;lake.calm=0;if(lake.n>=JUMPS){breakIce(x,z);return}
+ crackMarks(x,z,lake.n);SFX.crack(lake.n/JUMPS);if(!calm)shake=Math.max(shake,.004+lake.n*.003);for(let i=0;i<5+lake.n*4;i++){const a=R(6.28);chunk(x+Math.cos(a)*.3,.02,z+Math.sin(a)*.3,Math.cos(a)*R(.3,1.4),R(.5,1.8),Math.sin(a)*R(.3,1.4),R(.012,.035))}
+ hint(['쩌적. 얼음에 금이 갔어요','금이 더 크게 번졌어요','얼음이 곧 깨질 것 같아요!'][lake.n-1],2.5)}
+function breakIce(x,z){lake.st='water';lake.t=0;lake.told=false;lake.ice.visible=false;const i=solids.indexOf(lake.ice);if(i>=0)solids.splice(i,1);clearCracks();lake.lm.visible=false;lake.g.children.forEach(o=>{if(o.isLine)o.visible=false});for(const o of[...lake.g.children])if(o.userData.splat)lake.g.remove(o);
+ SFX.crack(1);SFX.shatter();splash(x,z,1.5);if(!calm)shake=Math.max(shake,.02);
+ for(const o of lake.plates){const a=R(6.28),q=Math.sqrt(R())*(POND.r-.7);o.x=Math.cos(a)*q;o.z=Math.sin(a)*q;const dx=o.x-(x-POND.x),dz=o.z-(z-POND.z),l=Math.hypot(dx,dz)||1;o.vx=dx/l*R(.5,1.5);o.vz=dz/l*R(.5,1.5);o.r=R(.28,.72);o.a=R(6.28);o.k=1;o.m.visible=true}
+ for(let k=0;k<26;k++){const a=R(6.28),q=R(.2,1.6);chunk(x+Math.cos(a)*q,.05,z+Math.sin(a)*q,Math.cos(a)*R(.5,2.4),R(1.5,4),Math.sin(a)*R(.5,2.4),R(.03,.09))}}
+/* 연못에 사람이나 썰매가 있으면 절대 얼지 않는다 */
+const lakeFree=()=>Math.hypot(P.x-POND.x,P.z-POND.z)>POND.r+.55&&!(g&&g.mode==='roll'&&Math.hypot(g.b.m.position.x-POND.x,g.b.m.position.z-POND.z)<POND.r+g.b.r)&&!flying.some(b=>Math.hypot(b.m.position.x-POND.x,b.m.position.z-POND.z)<POND.r&&b.m.position.y<1.2);
+function solidify(){lake.st='ice';lake.n=0;lake.t=0;lake.ice.visible=true;lake.ice.material.opacity=1;if(!solids.includes(lake.ice))solids.push(lake.ice);lake.g.children.forEach(o=>{if(o.isLine)o.visible=true});lake.lm.opacity=1;lake.plates.forEach(o=>o.m.visible=false);clearCracks();for(const o of stones)ashore(o,.75)}
+function ashore(o,m){const dx=o.x-POND.x,dz=o.z-POND.z,l=Math.hypot(dx,dz);if(l<POND.r+m-.01){const u=l>.01?dx/l:1,w=l>.01?dz/l:0;o.x=POND.x+u*(POND.r+m);o.z=POND.z+w*(POND.r+m);if(o.m)o.m.position.set(o.x,gh(o.x,o.z)+.035,o.z)}}
+function lakeTick(dt){const me=Math.hypot(P.x-POND.x,P.z-POND.z);
+ for(const o of lake.rings){o.t+=dt;const q=o.t/1.5;o.m.visible=q<1;if(q<1){o.m.scale.setScalar(.15+q*1.5*o.s);o.m.material.opacity=(1-q)*.6}}
+ if(lake.st==='ice'){if(lake.n&&(lake.calm+=dt)>16){lake.calm=0;lake.n--;clearCracks(lake.n);if(!lake.n&&me<9)hint('얼음의 금이 아물었어요',2)}}
+ else{lake.t+=dt;const inside=me<POND.r-.05&&P.y<-.1;
+  if(lake.st==='water'){const wait=[24,18,11][wx];if(lake.t>wait){if(lakeFree()){lake.st='freeze';lake.t=0;lake.ice.visible=true;lake.ice.material.opacity=0;if(me<11){SFX.freeze();hint('연못이 다시 얼기 시작해요',2.5)}}else if(inside&&!lake.told){lake.told=true;hint('연못에서 나오면 물이 다시 얼어요',4)}}}
+  else{if(!lakeFree()){lake.st='water';lake.t=[24,18,11][wx]-7;lake.ice.visible=false;lake.plates.forEach(o=>o.k=Math.max(o.k,.35));SFX.crack(.4);hint('살얼음이 바스러졌어요',2)}else{lake.ice.material.opacity=clamp(lake.t/5);if(lake.t>=5){solidify();if(me<11)hint('연못이 꽁꽁 얼었어요. 이제 올라가도 돼요',3)}}}
+  /* 떠다니는 얼음 조각 */
+  for(const o of lake.plates){if(!o.m.visible)continue;o.k+=((lake.st==='freeze'?1.25:.8)-o.k)*dt*.15;const px=P.x-POND.x-o.x,pz=P.z-POND.z-o.z,l=Math.hypot(px,pz)||1;if(inside&&l<o.r+.5){o.vx-=px/l*dt*7;o.vz-=pz/l*dt*7}const f=Math.exp(-dt*.9);o.vx=o.vx*f+Math.sin(clock*.3+o.p)*dt*.03;o.vz=o.vz*f+Math.cos(clock*.27+o.p)*dt*.03;o.x+=o.vx*dt;o.z+=o.vz*dt;const q=Math.hypot(o.x,o.z),mx=POND.r-o.r*.8;if(q>mx){o.x*=mx/q;o.z*=mx/q;o.vx*=-.4;o.vz*=-.4}
+   for(const u of lake.plates)if(u!==o&&u.m.visible){const dx=o.x-u.x,dz=o.z-u.z,d=Math.hypot(dx,dz)||.01,m=(o.r+u.r)*.8;if(d<m){const w=(m-d)*dt*1.6/d;o.vx+=dx*w;o.vz+=dz*w}}
+   o.m.position.set(o.x,-.035+Math.sin(clock*1.3+o.p)*.012,o.z);o.m.rotation.set(Math.sin(clock+o.p)*.03,o.a+clock*.04*Math.sin(o.p),Math.cos(clock*.9+o.p)*.03);o.m.scale.set(o.r*o.k,.06,o.r*.86*o.k)}
+  /* 물 위에 남은 것 정리 */
+  for(const k of[...stacks])if(wet(k.g.position.x,k.g.position.z)){const p=k.g.position,top=k.balls[k.balls.length-1];if(k.balls.some(b=>b.rock))addStone(p.x,p.z);splash(p.x,p.z,clamp((top?top.r:.1)*2.4,.35,1.3));rmStack(k);save()}
+  for(const b of[...bricks.values()])if(wet(b.g.position.x,b.g.position.z)){splash(b.g.position.x,b.g.position.z,.7);crumble(b)}
+  if(g&&g.mode==='roll'&&wet(g.b.m.position.x,g.b.m.position.z)){const b=g.b;b.r-=dt*.35;b.m.scale.setScalar(Math.max(.02,b.r));b.m.position.y=-.03;if(R()<dt*5)ring(b.m.position.x,b.m.position.z,.5);if(b.r<.05){if(b.rock)addStone(b.m.position.x,b.m.position.z);scene.remove(b.m);g=null;hint('눈덩이가 물에 녹아 버렸어요',2)}}
+  if(!P.sled&&wet(sled.position.x,sled.position.z)){const o={x:sled.position.x,z:sled.position.z};ashore(o,1.1);const f=1-Math.exp(-dt*3);sled.position.x+=(o.x-sled.position.x)*f;sled.position.z+=(o.z-sled.position.z)*f;sled.position.y=-.02+Math.sin(clock*2)*.02}
+  else if(!P.sled&&sled.position.y<.0)sled.position.y=gh(sled.position.x,sled.position.z);
+  if(inside){lake.cold=Math.min(1,lake.cold+dt*.22);const v=Math.hypot(P.vx,P.vz);lake.step+=v*dt;if(lake.step>.75){lake.step=0;splash(P.x,P.z,.42)}}}
+ if(!(lake.st!=='ice'&&me<POND.r&&P.y<-.1)){const f=fire.on&&Math.hypot(P.x+7.6,P.z-3.6)<3||ramen.eat>0||cocoa>0;lake.cold=Math.max(0,lake.cold-dt*(f?.5:.09));if(f&&lake.cold>.2&&!lake.warm){lake.warm=1;hint('몸이 스르르 녹아요',2)}}else lake.warm=0;
+ const c=lake.cold.toFixed(2);if(c!==lake.cs){lake.cs=c;$('#frost').style.opacity=c*.85}}
 const onIce=(x,z)=>Math.hypot(x-POND.x,z-POND.z)<POND.r;
 
 /* 모닥불과 벤치 */
@@ -616,7 +663,7 @@ const sled=new T.Group();
 {sled.position.set(5,gh(5,13.4),13.4);sled.rotation.y=.7;scene.add(sled);const e=ent(sled,'wood');for(let i=0;i<4;i++)solid(box(.15,.05,1.35,M.red,-.27+i*.18,.24,0,sled),e);for(const q of[-1,1]){box(.05,.07,1.5,M.dark,q*.27,.05,0,sled);for(const k of[-.45,.45])box(.05,.16,.07,M.dark,q*.27,.15,k,sled);const c=mesh(new T.TorusGeometry(.17,.028,6,10,2),M.dark,q*.27,.21,-.74,sled);c.rotation.set(0,Math.PI/2,0);c.rotation.z=-.0}
  acts.push({p:sled.position,r:2.2,label:'썰매 타기',fn:()=>{tip('sled',2,'얼음 연못 위에서는 썰매가 훨씬 오래 미끄러져요');P.sled={v:4.5,a:yaw,d:0};P.x=sled.position.x;P.z=sled.position.z;SFX.whoosh(.6);hint(phone?'위로 밀면 속도가 나요. 보는 쪽으로 미끄러져요':'W로 속도를 내고 S로 멈춰요. 보는 쪽으로 미끄러져요',5)}})}
 function offSled(){const a=P.sled.a;P.sled=null;P.x+=Math.cos(a)*.8;P.z-=Math.sin(a)*.8;P.vx=P.vz=0;resolve(P,.3,0,true)}
-function sledding(dt,fz){const q=P.sled,ice=onIce(P.x,P.z);q.v=clamp(q.v+(fz>0?5.5*(1-q.v/10.5):fz<0?-9:0)*dt-(ice?.15:.9)*dt,0,10);q.a+=Math.atan2(Math.sin(yaw-q.a),Math.cos(yaw-q.a))*(1-Math.exp(-dt*(ice?1.3:3)));const ox=P.x,oz=P.z;P.vx=-Math.sin(q.a)*q.v;P.vz=-Math.cos(q.a)*q.v;P.x+=P.vx*dt;P.z+=P.vz*dt;resolve(P,.55,0,true);
+function sledding(dt,fz){const q=P.sled,ice=onIce(P.x,P.z);q.v=clamp(q.v+(fz>0?5.5*(1-q.v/10.5):fz<0?-9:0)*dt-(ice?.15:.9)*dt,0,10);q.a+=Math.atan2(Math.sin(yaw-q.a),Math.cos(yaw-q.a))*(1-Math.exp(-dt*(ice?1.3:3)));const ox=P.x,oz=P.z;P.vx=-Math.sin(q.a)*q.v;P.vz=-Math.cos(q.a)*q.v;P.x+=P.vx*dt;P.z+=P.vz*dt;resolve(P,.55,0,true);if(lake.st!=='ice')ashore(P,.75);
  const mv=Math.hypot(P.x-ox,P.z-oz);if(q.v>1.5&&mv<q.v*dt*.6){if(q.v>3.5){SFX.thump(.4,2);if(!calm)shake=.012;for(let i=0;i<14;i++)chunk(P.x+R(-.5,.5),.2,P.z+R(-.5,.5),R(-2,2),R(1,2.6),R(-2,2),R(.02,.06))}q.v*=.25}
  const y=onIce(P.x,P.z)?0:gh(P.x,P.z);P.y=mix(P.y,y,1-Math.exp(-dt*12));P.air=false;P.eye=mix(P.eye,1.02,1-Math.exp(-dt*8));sled.position.set(P.x,P.y+.02,P.z);sled.rotation.y=q.a;q.d+=mv;
  if(q.d>.42){q.d=0;if(!ice){for(const k of[-1,1])dig(P.x+Math.cos(q.a)*k*.27,P.z-Math.sin(q.a)*k*.27,.28,.05,.3);SFX.step(.35+q.v*.05);if(q.v>4)for(let i=0;i<3;i++)chunk(P.x+R(-.4,.4),.06,P.z+R(-.3,.3),R(-1,1)-P.vx*.1,R(.6,1.8),R(-1,1)-P.vz*.1,R(.015,.04))}}}
@@ -635,13 +682,13 @@ animal('deer',9,-3.4);animal('deer',-3.6,-12);animal('deer',15.6,-12.4);animal('
 function beasts(dt){for(const c of zoo){c.t-=dt;c.pet=Math.max(0,c.pet-dt);const deer=c.kind==='deer',pd=Math.hypot(P.x-c.x,P.z-c.z);
   if(!deer&&c.st<2&&!c.pet&&pd<2.6&&Math.hypot(P.vx,P.vz)>4.6){c.run(P.x,P.z);tip('rabbit',2,'토끼는 가까이에서 뛰면 도망가요. 천천히 걸어가 보세요')}
   if(c.st===0&&c.t<=0){for(let i=0;i<8;i++){const a=R(6.28),q=R(2,6),x=c.x+Math.cos(a)*q,z=c.z+Math.sin(a)*q;if(Math.hypot(x-VX,z-VZ)<VR-2&&!onIceFar(x,z)){c.tx=x;c.tz=z;c.st=1;c.t=9;break}}if(c.st===0)c.t=1}
-  let v=0;if(c.st){const dx=c.tx-c.x,dz=c.tz-c.z,l=Math.hypot(dx,dz);if(l<.3||c.t<=0){c.st=0;c.t=R(2.5,8)}else{v=c.st===2?(deer?4.8:4):(deer?.95:.8);const w=Math.atan2(dx,dz);c.a+=Math.atan2(Math.sin(w-c.a),Math.cos(w-c.a))*(1-Math.exp(-dt*(c.st===2?9:3)));const p={x:c.x+Math.sin(c.a)*v*dt,z:c.z+Math.cos(c.a)*v*dt},qx=p.x,qz=p.z;resolve(p,c.r,0,true);const md=Math.hypot(p.x-P.x,p.z-P.z),mn=c.r+.4;if(md<mn){p.x=P.x+(p.x-P.x)/(md||1)*mn;p.z=P.z+(p.z-P.z)/(md||1)*mn}if(Math.hypot(p.x-qx,p.z-qz)>v*dt*.7&&c.st===1){c.st=0;c.t=R(.5,2)}c.x=p.x;c.z=p.z}}
+  if(c.st===0&&wet(c.x,c.z)){c.run(POND.x,POND.z);splash(c.x,c.z,.6)}let v=0;if(c.st){const dx=c.tx-c.x,dz=c.tz-c.z,l=Math.hypot(dx,dz);if(l<.3||c.t<=0){c.st=0;c.t=R(2.5,8)}else{v=c.st===2?(deer?4.8:4):(deer?.95:.8);const w=Math.atan2(dx,dz);c.a+=Math.atan2(Math.sin(w-c.a),Math.cos(w-c.a))*(1-Math.exp(-dt*(c.st===2?9:3)));const p={x:c.x+Math.sin(c.a)*v*dt,z:c.z+Math.cos(c.a)*v*dt},qx=p.x,qz=p.z;resolve(p,c.r,0,true);if(lake.st!=='ice'){const l=Math.hypot(p.x-POND.x,p.z-POND.z);if(l<POND.r+c.r+.2){const o={x:p.x,z:p.z};ashore(o,c.r+.25);const f=l<POND.r-.3?Math.min(1,dt*5):1;p.x+=(o.x-p.x)*f;p.z+=(o.z-p.z)*f}}const md=Math.hypot(p.x-P.x,p.z-P.z),mn=c.r+.4;if(md<mn){p.x=P.x+(p.x-P.x)/(md||1)*mn;p.z=P.z+(p.z-P.z)/(md||1)*mn}if(Math.hypot(p.x-qx,p.z-qz)>v*dt*.7&&c.st===1){c.st=0;c.t=R(.5,2)}c.x=p.x;c.z=p.z}}
   c.w+=v*dt;const hop=deer?(c.st===2?Math.abs(Math.sin(c.w*2.2))*.22:0):v?Math.abs(Math.sin(c.w*(c.st===2?4:7)))*(c.st===2?.2:.09):0;c.g.position.set(c.x,(onIce(c.x,c.z)?0:gh(c.x,c.z))+hop,c.z);c.g.rotation.y+=Math.atan2(Math.sin(c.a-c.g.rotation.y),Math.cos(c.a-c.g.rotation.y))*(1-Math.exp(-dt*7));
   const k=v?Math.sin(c.w*(c.st===2?3:4.4)):0;c.legs.forEach((l,i)=>l.rotation.x+=(k*(i===0||i===3?.5:-.5)*(c.st===2?1.4:1)-l.rotation.x)*(1-Math.exp(-dt*14)));
   const hd=c.pet?.25+Math.sin(clock*7)*.16:deer&&c.st===0&&Math.sin(clock*.5+c.r*9+c.tx)>.25?1.25:Math.sin(clock*1.3+c.tx)*.06;c.head.rotation.x+=(hd-c.head.rotation.x)*(1-Math.exp(-dt*4));c.head.rotation.z=c.pet?Math.sin(clock*5)*.12:0}}
-function lively(dt){beasts(dt);ramenTick(dt);magical(dt);
+function lively(dt){beasts(dt);lakeTick(dt);ramenTick(dt);magical(dt);
  for(const k of stacks)for(const b of k.balls)if(b.rock&&!b.m.children.length){const c=new T.Mesh(blobG[1],rockM);c.position.set(.28,.78,.34);c.scale.set(.34,.26,.3);b.m.add(c)}
- for(const o of stones)o.m.position.y=(onIce(o.x,o.z)?-.02:gh(o.x,o.z))+.035;
+ for(const o of stones)o.m.position.y=wet(o.x,o.z)?-.5:(onIce(o.x,o.z)?-.02:gh(o.x,o.z))+.035;
  for(const o of gifts){o.t+=dt;if(o.open&&o.t>30)o.open=0;o.v=mix(o.v,o.open,1-Math.exp(-dt*9));o.lid.rotation.x=-1.95*o.v;o.it.visible=o.v>.03;o.it.position.y=o.h*(.12+.78*o.v)+Math.sin(clock*2)*.015*o.v;o.it.rotation.y=clock*.8*o.v}
  for(const o of targets){o.t+=dt;if(o.down&&o.t>3.5)o.down=0;o.tp.rotation.x+=((o.down?-1.45:0)-o.tp.rotation.x)*(1-Math.exp(-dt*(o.down?13:4)))}
  mt.t-=dt;if(mt.t<-.9){mt.t=R(4,11);const a=(P.sit&&P.sit.scope?yaw:R(6.28))+R(-.35,.35);mt.p.set(-Math.sin(a)*140,R(48,85),-Math.cos(a)*140);mt.v.set(R(-60,60),R(-34,-16),R(-20,20))}
@@ -660,7 +707,7 @@ function resolve(p,rad,feet,withBall){for(let it=0;it<2;it++){
  cols.forEach(push);if(withBall)for(const s of stacks)if(s.balls[0]&&s.balls[0].r>.27)push({x:s.g.position.x,z:s.g.position.z,r:s.balls[0].r*.9});
  for(const b of bricks.values()){const top=(b.l+1)*BH-.03;if(top>feet+.12&&b.l*BH<feet+1.6)push({x:b.g.position.x,z:b.g.position.z,a:0,hw:BW/2,hd:BD/2})}}
  const dx=p.x-VX,dz=p.z-VZ,d=Math.hypot(dx,dz),m=VR-.25-rad;if(d>m){p.x=VX+dx/d*m;p.z=VZ+dz/d*m;return true}return false}
-function floorAt(x,z,feet){let y=onIce(x,z)?-.02:gh(x,z);for(const b of bricks.values()){const t=(b.l+1)*BH-.03;if(t<=feet+.12&&t>y&&Math.abs(x-b.g.position.x)<BW/2+.16&&Math.abs(z-b.g.position.z)<BD/2+.16)y=t}return y}
+function floorAt(x,z,feet){let y=onIce(x,z)?(lake.st==='ice'?-.02:-.74*clamp((POND.r-Math.hypot(x-POND.x,z-POND.z))/.9)):gh(x,z);for(const b of bricks.values()){const t=(b.l+1)*BH-.03;if(t<=feet+.12&&t>y&&Math.abs(x-b.g.position.x)<BW/2+.16&&Math.abs(z-b.g.position.z)<BD/2+.16)y=t}return y}
 function sitDown(q){P.sit=q;P.vx=P.vz=P.vy=0;yawT=yaw+Math.atan2(Math.sin(q.yaw-yaw),Math.cos(q.yaw-yaw));pitchT=-.05;SFX.crunch(.6)}
 let scopeOut=-9999,relock=false;
 function stand(){const q=P.sit;P.sit=null;P.x=q.x+Math.sin(q.out)*(q.swing?0:.75);P.z=q.z+Math.cos(q.out)*(q.swing?0:.75);if(q.scope){scopeOut=performance.now();pitchT=-.05}if(q.swing)P.z-=1.1;P.y=floorAt(P.x,P.z,0);resolve(P,.3,P.y,true)}
@@ -670,12 +717,13 @@ function walk(dt){const on=playing,k=c=>on&&keys[c]?1:0;let fx=k('KeyD')-k('KeyA
  if(P.sled){sledding(dt,fz);return}
  if(P.sit){const q=P.sit;if(q.swing){swingE.vx+=fz*dt*2.6*(Math.abs(swingE.vx)<1.65?1:0);if(k('Space')){keys.Space=0;stand()}else{const w=swing.localToWorld(V(0,-1.12,.16));P.x=w.x;P.z=w.z;P.y=w.y-1.5;P.eye=1.5}return}
   if(q.scope)gaze(dt,fz);if(L>.3&&!q.scope||k('Space')){keys.Space=0;stand()}else{P.x=q.x;P.z=q.z;P.y=0;P.eye=mix(P.eye,q.eye||1.12,1-Math.exp(-dt*9));return}}
- const run=k('ShiftLeft')||k('ShiftRight')||stick.run,sp=(run?6.7:3.95)*(g&&g.mode==='roll'?.8:1)*(held.r>.42?.66:held.r>.25?.82:1),sn=Math.sin(yaw),cs=Math.cos(yaw),tx=(cs*fx-sn*fz)*sp,tz=(-sn*fx-cs*fz)*sp,ice=!P.air&&onIce(P.x,P.z),a=1-Math.exp(-dt*(P.air?2.5:ice?.9:11));
+ const run=k('ShiftLeft')||k('ShiftRight')||stick.run,sp=(run?6.7:3.95)*(g&&g.mode==='roll'?.8:1)*(held.r>.42?.66:held.r>.25?.82:1),sn=Math.sin(yaw),cs=Math.cos(yaw),sq=wet(P.x,P.z)&&P.y<-.1?sp*.48:sp,tx=(cs*fx-sn*fz)*sq,tz=(-sn*fx-cs*fz)*sq,ice=!P.air&&lake.st==='ice'&&onIce(P.x,P.z),wade=wet(P.x,P.z)&&P.y<-.1,a=1-Math.exp(-dt*(P.air?2.5:ice?.9:wade?5:11));
  P.vx+=(tx-P.vx)*a;P.vz+=(tz-P.vz)*a;const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;if(resolve(P,.3,P.y,true)&&L>.3&&edgeT<-8){edgeT=6;hint('마을은 여기까지예요',2)}
  if(dt>0){const qx=(P.x-ox)/dt,qz=(P.z-oz)/dt;if(Math.abs(qx)<Math.abs(P.vx))P.vx=qx;if(Math.abs(qz)<Math.abs(P.vz))P.vz=qz}
- const fl=floorAt(P.x,P.z,P.y);if(k('Space')&&!P.air){P.vy=5.6;P.air=true;SFX.crunch(.5)}
- if(P.air||P.y>fl+.14){P.air=true;P.vy-=(P.vy>0?16.5:23)*dt;P.y+=P.vy*dt;if(P.y<=fl&&P.vy<0){P.y=fl;P.air=false;if(P.vy<-2){SFX.crunch(.9);if(fl<.12)dig(P.x,P.z,.42,.07,.5);for(let i=0;i<8;i++){const q=R(6.28);chunk(P.x+Math.cos(q)*.3,fl+.05,P.z+Math.sin(q)*.3,Math.cos(q),R(.4,1.2),Math.sin(q),R(.012,.035))}}P.vy=0}}
- else{P.y=mix(P.y,fl,1-Math.exp(-dt*14));P.vy=0;const v=Math.hypot(P.vx,P.vz);P.walk+=v*dt;if(!ice&&P.walk>(run?1.15:.8)&&v>.6){P.walk=0;P.foot*=-1;const sx=cs*P.foot*.15,sz=-sn*P.foot*.15;if(P.y<.14)dig(P.x+sx,P.z+sz,.27,.06,.25);SFX.step(run?.8:.5);if(run)for(let i=0;i<3;i++)chunk(P.x+sx,P.y+.04,P.z+sz,-P.vx*.2+R(-.5,.5),R(.4,1.1),-P.vz*.2+R(-.5,.5),R(.01,.03))}
+ const fl=floorAt(P.x,P.z,P.y);if(k('Space')&&!P.air){P.vy=wet(P.x,P.z)&&P.y<-.1?4.4:5.6;P.air=true;SFX.crunch(.5)}
+ if(P.air||P.y>fl+.14){P.air=true;P.vy-=(P.vy>0?16.5:23)*dt;P.y+=P.vy*dt;if(P.y<=fl&&P.vy<0){P.y=fl;P.air=false;if(P.vy<-2&&fl<.1&&onIce(P.x,P.z)){if(lake.st==='ice'){SFX.crunch(.5);crackIce(P.x,P.z)}else{splash(P.x,P.z,1.3);if(!lake.dip){lake.dip=1;hint('앗 차가워! 연못에서 나와 모닥불에서 몸을 녹여요',4)}}}
+  else if(P.vy<-2){SFX.crunch(.9);if(fl<.12)dig(P.x,P.z,.42,.07,.5);for(let i=0;i<8;i++){const q=R(6.28);chunk(P.x+Math.cos(q)*.3,fl+.05,P.z+Math.sin(q)*.3,Math.cos(q),R(.4,1.2),Math.sin(q),R(.012,.035))}}P.vy=0}}
+ else{P.y=mix(P.y,fl,1-Math.exp(-dt*14));P.vy=0;const v=Math.hypot(P.vx,P.vz);P.walk+=v*dt;if(!ice&&!wade&&P.walk>(run?1.15:.8)&&v>.6){P.walk=0;P.foot*=-1;const sx=cs*P.foot*.15,sz=-sn*P.foot*.15;if(P.y<.14)dig(P.x+sx,P.z+sz,.27,.06,.25);SFX.step(run?.8:.5);if(run)for(let i=0;i<3;i++)chunk(P.x+sx,P.y+.04,P.z+sz,-P.vx*.2+R(-.5,.5),R(.4,1.1),-P.vz*.2+R(-.5,.5),R(.01,.03))}
   for(const b of birds)if(b.st===0&&Math.hypot(P.x-b.home.x,P.z-b.home.z)<1.9)scare(b.home,.6)}
  P.eye=mix(P.eye,1.6,1-Math.exp(-dt*9))}
 
@@ -717,6 +765,7 @@ const SFX=(()=>{let a,out,nb,wind,on=true;
   whoosh(v){nz(0,.24,'bandpass',500,1700,.22+.25*v,.9)},
   thump(v,far){const g=clamp(1.15-far*.03,.35,1);tone(0,.16,150-v*45,48,(.35+.45*v)*g);nz(0,.09,'lowpass',3200,500,(.5+.3*v)*g);for(let i=0;i<4;i++)nz(.05+i*.035,.07,'bandpass',R(1200,2600),900,.12*g,1.5)},
   pour(){nz(0,1.3,'bandpass',900,1900,.18,2);nz(.1,1,'lowpass',700,500,.12)},bub(v){tone(0,.07,R(180,300),R(380,620),.05*v)},slurp(){nz(0,.55,'bandpass',700,3000,.2,3.5);nz(.62,.35,'bandpass',900,3300,.17,4);tone(.2,.3,260,420,.02)},
+  crack(v){nz(0,.05,'highpass',4200,1800,.35+.3*v);for(let i=0;i<3+v*5;i++)nz(.03+R(.28),R(.02,.06),'bandpass',R(1800,5200),R(900,2600),.16+.2*v,5);tone(.01,.35,520-v*160,120,.1+.14*v,'triangle')},shatter(){for(let i=0;i<16;i++)tone(R(.5),R(.08,.3),R(1500,4200),R(1200,3600),.035);nz(0,.5,'highpass',3600,1500,.3)},splash(k){nz(0,.22+k*.3,'bandpass',900,260,.16+.24*k,.7);nz(.03,.3+k*.35,'highpass',2600,1400,.05+.1*k);if(k>.9)tone(0,.3,150,55,.3)},freeze(){for(let i=0;i<10;i++)tone(i*.13+R(.06),.35,R(1900,3800),R(2100,4000),.022);nz(0,1.6,'highpass',5000,7000,.05)},
   clack(v=1){tone(0,.05,1500,700,.2*v,'triangle');tone(.012,.08,620,380,.16*v,'triangle');nz(0,.03,'highpass',3000,2200,.25*v)},
   step(v){nz(0,.06,'bandpass',R(1100,1700),800,.2*v,1.8);nz(.05,.07,'bandpass',R(1500,2300),1000,.16*v,2.2)},heave(){nz(0,.4,'bandpass',260,620,.3,.8);nz(.05,.12,'bandpass',900,600,.15,2)},hiss(){nz(0,1.1,'highpass',5200,2400,.32,.6)},sip(){nz(0,.35,'bandpass',900,2600,.16,3);nz(.42,.3,'bandpass',900,2400,.12,3)},
   wood(){tone(0,.09,260,170,.22,'triangle')},metal(){tone(0,.7,1240,1230,.1);tone(0,.4,2110,2090,.05)},tick(){tone(0,.05,900,700,.12,'square');tone(0,.25,1900,1850,.05)},
@@ -757,7 +806,7 @@ const bricks=new Map(),BW=.54,BH=.4,BD=.54,brickG=[1,2,3].map(s=>lumpy(new T.Box
 const bx=i=>i*BW,bz=k=>k*BD;
 const under=(i,l,k)=>l===0||bricks.has(key(i,l-1,k));
 function canPut(i,l,k){if(bricks.has(key(i,l,k))||!under(i,l,k)||bricks.size>=320||l>9)return false;const x=bx(i),z=bz(k);
- if(Math.abs(x-P.x)<BW/2+.24&&Math.abs(z-P.z)<BD/2+.24&&(l+1)*BH>P.y+.1&&l*BH<P.y+1.7)return false;if(Math.hypot(x-VX,z-VZ)>VR-.35)return false;
+ if(Math.abs(x-P.x)<BW/2+.24&&Math.abs(z-P.z)<BD/2+.24&&(l+1)*BH>P.y+.1&&l*BH<P.y+1.7)return false;if(Math.hypot(x-VX,z-VZ)>VR-.35||wet(x,z))return false;
  if(l<7)for(const c of cols){const dx=x-c.x,dz=z-c.z;if(c.a===undefined){if(Math.hypot(dx,dz)<Math.min(.24,c.r))return false}else{const co=Math.cos(c.a),si=Math.sin(c.a);if(Math.abs(dx*co-dz*si)<c.hw-.05&&Math.abs(dx*si+dz*co)<c.hd-.05)return false}}return true}
 function brick(i,l,k,quiet){if(!canPut(i,l,k))return false;const id=key(i,l,k),x=bx(i),z=bz(k);
  const g=new T.Group();g.position.set(x,l*BH+BH/2-.03,z);scene.add(g);const b={i,l,k,g,hp:0};b.e=ent(g,'snow',h=>{b.hp+=h.r*h.sp;if(b.hp>1.4)crumble(b,h.v)},.5);solid(mesh(brickG[R(3)|0],M.snow,0,0,0,g),b.e);if(R()<.5)g.children[0].rotation.y=Math.PI;bricks.set(id,b);
@@ -791,7 +840,7 @@ function holdStone(o){takeStone(o);held.r=.075;held.st=true;held.rock=false;held
 function dropHeld(){held.r=0;held.st=held.rock=false;hb.visible=handRock.visible=false}
 function putStone(){const p=ahead(.08);dropHeld();addStone(p.x,p.z);SFX.clack(.5);SFX.crunch(.3);save()}
 function insertRock(s){const b=s.balls[s.balls.length-1];dropHeld();b.rock=true;s.e.vx+=.25;SFX.pat(.8);SFX.clack(.35);const p=b.m.getWorldPosition(V());for(let i=0;i<8;i++)chunk(p.x+R(-.05,.05),p.y+b.r*.8,p.z+R(-.05,.05),R(-.6,.6),R(.4,1.2),R(-.6,.6),R(.008,.02));hint('눈덩이 안에 돌을 넣었어요. 조금 덜 날아가지만 훨씬 세게 부딪혀요',4);tip('rock',2,'진짜 눈싸움에서는 돌 넣기 금지예요. 여기서만 해 보세요');save()}
-function nearStone(){let best=null,bd=.84;const f=fwd(),d=cam.getWorldDirection(V());for(const o of stones){const dx=o.x-P.x,dz=o.z-P.z,l=Math.hypot(dx,dz);if(l>2.7)continue;const q=l<.45?.9:(dx*f.x+dz*f.z)/l-l*.012,a=o.m.position.clone().sub(cam.position).angleTo(d);const v=a<.13?2-a:q;if(v>bd){bd=v;best=o}}return best&&{o:best,aimed:bd>1.5}}
+function nearStone(){let best=null,bd=.84;const f=fwd(),d=cam.getWorldDirection(V());for(const o of stones){if(wet(o.x,o.z))continue;const dx=o.x-P.x,dz=o.z-P.z,l=Math.hypot(dx,dz);if(l>2.7)continue;const q=l<.45?.9:(dx*f.x+dz*f.z)/l-l*.012,a=o.m.position.clone().sub(cam.position).angleTo(d);const v=a<.13?2-a:q;if(v>bd){bd=v;best=o}}return best&&{o:best,aimed:bd>1.5}}
 /* 던진 돌: 튕기고 구르다 멈춘다 */
 function flyStone(p,v){const m=stoneMesh();m.position.copy(p);scene.add(m);flying.push({m,r:.06,pack:1,v:v.clone(),t:0,tr:0,stone:true,n:0,big:false})}
 function rockHit(b,p,n,e){const sp=b.v.length(),d=p.distanceTo(cam.position);b.sp=sp;b.at=p;b.n++;const loud=clamp(sp/12)*clamp(1.2-d*.035,.2,1);
@@ -818,7 +867,7 @@ function burst(p,n,r,pack,v){const k=calm?.5:1,c=(12+r*130)*k|0;
 function shatter(b,p,n){tip('shards',2,'큰 눈덩이가 부서지면 작은 눈덩이가 남아요. 주워서 또 던져 보세요');SFX.dump(.9);SFX.crunch(1);const y=gh(p.x,p.z);for(let i=0;i<22;i++){const a=R(6.28),v=R(.6,2.6);chunk(p.x+Math.cos(a)*b.r*.5,p.y+R(0,b.r*.6),p.z+Math.sin(a)*b.r*.5,Math.cos(a)*v+b.v.x*.22,R(.6,2.4),Math.sin(a)*v+b.v.z*.22,R(.1,.27)*b.r)}
  for(let i=0;i<14;i++){const a=R(6.28);puff(p.x+Math.cos(a)*b.r,y+R(.05,.4),p.z+Math.sin(a)*b.r,Math.cos(a)*R(.8,2.2),R(.1,.7),Math.sin(a)*R(.8,2.2),R(.7,1.5)*b.r+.3,R(.7,1.4),.5)}
  if(!onIce(p.x,p.z))dig(p.x,p.z,b.r*1.7,.13,.7);const w=Math.hypot(b.v.x,b.v.z)||1,k=b.r>.45?3:2;if(stacks.reduce((a,s)=>a+s.balls.length,0)<52)for(let i=0;i<k;i++){const a=Math.atan2(b.v.x,b.v.z)+(i-(k-1)/2)*.95+R(-.2,.2),q={x:p.x+n.x*b.r+Math.sin(a)*b.r*R(1,1.7),z:p.z+n.z*b.r+Math.cos(a)*b.r*R(1,1.7)};resolve(q,.2,0,false);put(mkStack(q.x,q.z),b.r*R(.26,.4))}save()}
-function impact(b,p,n,e){if(b.stone){rockHit(b,p,n,e);return}if(b.rock){const v=b.v.clone(),k=v.dot(n);v.addScaledVector(n,-1.3*k).multiplyScalar(.3);v.y+=1.2;flyStone(p.clone().addScaledVector(n,.09),v);SFX.clack(.9)}if(e&&e.kind==='fur')tipSeen.animal=1;if(e&&e.kind==='fire')tipSeen.fire=1;if(e===bellE)tip('bell',2,'종은 큰 눈덩이로 맞힐수록 낮은 소리가 나요');if(wins.includes(e))tip('win',2,'창문을 맞힐 때마다 불이 켜지거나 꺼져요');if(b.big)shatter(b,p,n);
+function impact(b,p,n,e){if(e&&e.kind==='water'){splash(p.x,p.z,clamp(b.r*3+b.v.length()*.02,.35,1.6));if(b.rock||b.stone){b.live=false;b.m.position.copy(p);if(b.rock)addStone(p.x,p.z)}return}if(b.stone){rockHit(b,p,n,e);return}if(b.rock){const v=b.v.clone(),k=v.dot(n);v.addScaledVector(n,-1.3*k).multiplyScalar(.3);v.y+=1.2;flyStone(p.clone().addScaledVector(n,.09),v);SFX.clack(.9)}if(e&&e.kind==='fur')tipSeen.animal=1;if(e&&e.kind==='fire')tipSeen.fire=1;if(e===bellE)tip('bell',2,'종은 큰 눈덩이로 맞힐수록 낮은 소리가 나요');if(wins.includes(e))tip('win',2,'창문을 맞힐 때마다 불이 켜지거나 꺼져요');if(b.big)shatter(b,p,n);
  const sp=b.v.length(),d=p.distanceTo(cam.position),pow=clamp(b.r*sp/3.4);b.sp=sp*(b.rock?1.7:1);b.at=p;
  burst(p,n,b.r,b.pack,b.v);SFX.thump(pow,d);scare(p,2.2);
  if(!calm){shake=Math.max(shake,pow*clamp(1.3-d*.05,.25,1)*.016);if(pow>.45)stop=.03+pow*.02}
@@ -873,7 +922,7 @@ function putDown(s){const p=ahead(held.r),m=mesh(ballG[R(3)|0],M.snow,p.x,0,p.z,
 function down(){if(!playing||g)return;if(P.sit&&P.sit.scope){if(now.stars>.6)atAAA()?openClub():aimNext();return}SFX.init();cocoa=0;if(ramen.eat>0)return;
  if(tool==='snow'){if(held.r){g={mode:'charge',t:0};return}
   const s=aimBall();if(s){g={mode:'roll',b:takeTop(s),acc:0};SFX.crunch(.6);return}
-  const p=ahead(.07);if(onIce(p.x,p.z)){hint('얼음 위에는 뭉칠 눈이 없어요',2);return}
+  const p=ahead(.07);if(onIce(p.x,p.z)){hint(lake.st==='ice'?'얼음 위에는 뭉칠 눈이 없어요':'물에는 뭉칠 눈이 없어요',2);return}
   if(stacks.reduce((a,s)=>a+s.balls.length,0)>=60){hint('눈덩이가 너무 많아요. 던져서 부수거나 치워 주세요');return}
   const m=mesh(ballG[R(3)|0],M.snow,p.x,gh(p.x,p.z)+.05,p.z,scene);m.scale.setScalar(.06);g={mode:'roll',b:{m,r:.06},acc:0};SFX.crunch(.7);if(!made)hint(phone?'누른 채 걸으면 더 빨리 커져요':'누른 채 걸으면 더 빨리 커져요. F를 누르면 바로 들어요',6)}
  else{const c=wallCell();if(c){g={mode:'wall',l:c[1],wp:V(bx(c[0]),0,bz(c[2])),d:clamp(Math.hypot(bx(c[0])-P.x,bz(c[2])-P.z),1,6)};if(brick(...c)){tip('wall',5,'누른 채로 옆을 둘러보면 눈벽이 쭉 이어져요');tip('climb',12,'눈벽은 점프해서 올라설 수 있어요. 계단처럼 쌓아 보세요')}}else hint(bricks.size>=320?'눈벽을 많이 쌓았어요. 오른쪽 버튼으로 조금 허물어 주세요':'건물 안쪽이라 쌓을 수 없어요. 조금 옆을 봐 주세요',2)}}
@@ -967,7 +1016,7 @@ function setTime(t){time=t;wins.forEach(w=>w.on=t!=='day');lampOn=t!=='day'}
 $('#time').onclick=()=>{const k=Object.keys(TIMES);setTime(k[(k.indexOf(time)+1)%3]);hint(TIMES[time].name,1.5);ui();save()};
 $('#weather').onclick=()=>{wx=(wx+1)%3;SFX.init();tip('snow',3,'눈보라가 치면 파인 눈밭이 금방 다시 덮여요');hint(WX[wx],1.5);ui();save()};
 $('#sound').onclick=()=>{snd=!snd;SFX.init();SFX.set(snd);ui();save()};
-function resetField(){dropHeld();for(let i=flying.length;i--;){scene.remove(flying[i].m);flying.splice(i,1)}scatterStones();for(const s of[...stacks])rmStack(s);for(const b of[...bricks.values()])drop(b.e);bricks.clear();for(const s of splats)if(s.m.parent)s.m.parent.remove(s.m);splats.length=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)hg[id(i,j)]=base[id(i,j)];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)touch(i,j);firstMan();save();}
+function resetField(){dropHeld();for(let i=flying.length;i--;){scene.remove(flying[i].m);flying.splice(i,1)}if(lake.st==='ice'){lake.n=0;clearCracks()}else if(lakeFree())solidify();scatterStones();for(const s of[...stacks])rmStack(s);for(const b of[...bricks.values()])drop(b.e);bricks.clear();for(const s of splats)if(s.m.parent)s.m.parent.remove(s.m);splats.length=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)hg[id(i,j)]=base[id(i,j)];for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)touch(i,j);firstMan();save();}
 {const b=$('#reset'),t=b.querySelector('span');let st=0,tm=0;const set=(n,c,x)=>{st=n;b.className=c;t.textContent=x;clearTimeout(tm);if(n)tm=setTimeout(()=>set(0,'','눈밭 초기화'),n===1?4000:2500)};b.onclick=()=>{if(st===1){resetField();SFX.init();SFX.dump(.6);set(2,'ok','새하얘졌어요')}else set(1,'sure','정말 다 지울까요?')}}
 
 /* 저장: 이 브라우저에만 */
